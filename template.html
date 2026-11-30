@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>汪汪队全景监控终端 · 宽基/行业ETF/821只重仓股/期指对冲</title>
+  <meta name="description" content="全口径追踪A股国家队（汇金/证金/社保/大基金/国新/诚通/养老金）52只宽基与行业ETF、821只重仓个股、2023-10动态成本线及中金所股指期货对冲仓位" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+  /*__TRACKER_DATA_START__*/
+window.__TRACKER_DATA__ = {};
+/*__TRACKER_DATA_END__*/
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-16 sm:pb-8">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-3.5 min-w-0">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--foreground)] text-[var(--background)] flex items-center justify-center font-bold text-sm shrink-0 select-none">
+          汪
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">汪汪队全景监控终端</h1>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">
+            <span class="inline-flex items-center gap-1.5 font-medium text-[var(--foreground)]">
+              <span id="conn-dot" class="inline-block w-2 h-2 rounded-full bg-[var(--success)]"></span>
+              <span id="conn-status">全口径快照已就绪</span>
+            </span>
+            <span>·</span>
+            <span id="quote-ts-label">盘口 —</span>
+            <span>·</span>
+            <span id="share-date-label">ETF份额 —</span>
+            <span>·</span>
+            <span id="stock-date-label">个股财报 —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap text-xs tabular-nums">
+        <button id="btn-auto-poll" type="button"
+          class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium transition-colors">
+          自动刷新: <span id="poll-countdown">15s</span>
+        </button>
+        <button id="btn-refresh-now" type="button"
+          class="px-2.5 py-1.5 rounded-lg bg-[var(--foreground)] text-[var(--background)] font-semibold transition-opacity hover:opacity-90">
+          刷新盘口
+        </button>
+        <button id="btn-color-mode" type="button"
+          class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium transition-colors">
+          红涨绿跌
+        </button>
+        <button id="btn-standalone-theme" type="button"
+          class="hidden px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium transition-colors">
+          深色
+        </button>
+      </div>
+    </header>
+
+    <!-- Sandbox Notice Banner -->
+    <div id="sandbox-tip" class="hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2 text-xs">
+      <strong>离线/沙盒模式：</strong>当前在聊天预览窗中展示最新全口径内置快照（后台常驻服务已停止）。如需盘中开启 <strong>56只ETF + 7大指数每15秒自动直连刷新</strong>，下载此单个 HTML 文件用本地浏览器双击打开即可。
+    </div>
+
+    <!-- 7-Index Ticker Strip -->
+    <section aria-label="核心宽基指数行情" id="index-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 tabular-nums"></section>
+
+    <!-- Desktop Navigation Tabs -->
+    <nav aria-label="主导航" class="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto whitespace-nowrap">
+      <button type="button" data-tab="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">全景总览</button>
+      <button type="button" data-tab="radar" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">盘中场内雷达</button>
+      <button type="button" data-tab="broad" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">宽基与成本线</button>
+      <button type="button" data-tab="sector_etf" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">行业/主题ETF (52)</button>
+      <button type="button" data-tab="stocks" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">重仓个股 (821)</button>
+      <button type="button" data-tab="futures" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">期指对冲盘</button>
+      <button type="button" data-tab="methodology" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">全景口径</button>
+    </nav>
+
+    <!-- ==================== TAB 1: 全景总览 (OVERVIEW) ==================== -->
+    <main id="panel-overview" class="space-y-3.5 min-w-0">
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-col justify-between">
+          <div class="text-xs text-[var(--muted-foreground)]">国家队全口径实名总盘</div>
+          <div id="pano-total-mv" class="text-xl sm:text-2xl font-bold mt-1">—</div>
+          <div id="pano-total-sub" class="text-xs text-[var(--muted-foreground)] mt-1">ETF 1.54万亿 + 个股 6.28万亿</div>
+        </div>
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>宽基剩余现金筹码 ≥</span>
+            <button type="button" data-goto-tab="broad" class="text-[var(--link)] hover:underline">水位 →</button>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="card-cash-val" class="text-xl sm:text-2xl font-bold text-[var(--warning)]">—</span>
+            <span class="text-xs text-[var(--muted-foreground)]">亿元</span>
+          </div>
+          <div id="cash-sub-line" class="text-xs text-[var(--muted-foreground)] mt-1">2023-10起回笼未再投下限</div>
+        </div>
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+            <span id="pnl-card-title">6只宽基实时浮盈亏</span>
+            <button id="btn-pnl-toggle" type="button" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] font-medium">切换清算价</button>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="card-pnl-val" class="text-xl sm:text-2xl font-bold">—</span>
+            <span id="card-pnl-pct" class="text-xs font-semibold">—</span>
+          </div>
+          <div id="pnl-realized-txt" class="text-xs mt-1">前期高抛已实现 —</div>
+        </div>
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>期指席位净空头变动</span>
+            <button type="button" data-goto-tab="futures" class="text-[var(--link)] hover:underline">明细 →</button>
+          </div>
+          <div id="pano-fut-val" class="text-xl sm:text-2xl font-bold mt-1">—</div>
+          <div id="pano-fut-sub" class="text-xs text-[var(--muted-foreground)] mt-1">中信期货 IH/IF/IC/IM 合计</div>
+        </div>
+      </section>
+
+      <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3 tabular-nums">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+          <div id="hero-headline" class="text-sm sm:text-base font-semibold">6只核心宽基最新份额变动 —</div>
+          <div id="hero-total-badge" class="text-xs text-[var(--muted-foreground)]">6只合计总份额 — 亿份</div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">近5日份额 (6只)</div>
+            <div id="stat-5d" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="stat-5d-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">近20日份额 (6只)</div>
+            <div id="stat-20d" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="stat-20d-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">16只全宽基单日净流入</div>
+            <div id="stat-b16-1d" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="stat-b16-20d" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">56只监控ETF今日成交</div>
+            <div id="stat-rt-amt" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="stat-rt-amt-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold">核心宽基份额走势 vs 指数对照</h2>
+          <div class="flex items-center rounded-lg bg-[var(--secondary)] p-0.5 text-xs">
+            <button type="button" data-range="3m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">3月</button>
+            <button type="button" data-range="6m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">6月</button>
+            <button type="button" data-range="1y" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">1年</button>
+            <button type="button" data-range="all" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">全部</button>
+          </div>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap">
+            <span class="text-[var(--muted-foreground)] shrink-0 mr-1">份额</span>
+            <div id="ov-share-pills" class="flex items-center gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap">
+            <span class="text-[var(--muted-foreground)] shrink-0 mr-1">指数</span>
+            <div id="ov-idx-pills" class="flex items-center gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="inline-flex items-center gap-1.5 font-medium">
+              <span class="inline-block w-3 h-0.5 bg-[var(--foreground)]"></span>
+              <span id="ov-leg-share">6只合计</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium">
+              <span class="inline-block w-3 border-t-2 border-dashed border-[var(--primary)]"></span>
+              <span id="ov-leg-idx">创业板指</span>
+            </span>
+            <span class="text-[var(--muted-foreground)]">柱：每日份额增减</span>
+          </div>
+          <span id="ov-hover-text" class="text-[var(--muted-foreground)]">移动光标或按住图表查看每日数值</span>
+        </div>
+
+        <div class="relative w-full h-[290px] sm:h-[340px] select-none touch-pan-y">
+          <canvas id="canvas-overview" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <button type="button" data-goto-tab="sector_etf" class="text-left rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] p-3.5 transition-colors space-y-1">
+          <div class="font-bold text-sm text-[var(--foreground)]">52只宽基与行业/主题 ETF →</div>
+          <p class="text-[var(--muted-foreground)]">覆盖半导体、医药、军工、银行、光伏、有色、央企红利、转债等 19 个赛道的实名持仓占比与日度份额流向。</p>
+        </button>
+        <button type="button" data-goto-tab="stocks" class="text-left rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] p-3.5 transition-colors space-y-1">
+          <div class="font-bold text-sm text-[var(--foreground)]">821只国家队重仓 A 股 →</div>
+          <p class="text-[var(--muted-foreground)]">2026Q3 最新十大流通股东：穿透中央汇金、社保基金(615股)、证金、大基金、国新、养老金的新进与增减持。</p>
+        </button>
+        <button type="button" data-goto-tab="futures" class="text-left rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] p-3.5 transition-colors space-y-1">
+          <div class="font-bold text-sm text-[var(--foreground)]">中金所 IH/IF/IC/IM 期指席位 →</div>
+          <p class="text-[var(--muted-foreground)]">跟踪中信期货席位四大期指品种净空单曲线与合约换月增减，对照现货 ETF 判断套保或纯多方向。</p>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 2: 盘中场内雷达 (RADAR) ==================== -->
+    <section id="panel-radar" class="hidden space-y-3.5 min-w-0">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">全口径盘中场内护盘雷达（56只国家队监控 ETF）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              通过「成交额放量倍数（量比）+ 实时 IOPV 场内折溢价率 + 外盘主动买盘占比」捕捉盘中大资金扫货与套利申购信号
+            </p>
+          </div>
+          <span id="radar-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-rscope="all" class="radar-scope-btn px-2.5 py-1 rounded-full border transition-colors">全部 (56)</button>
+            <button type="button" data-rscope="broad" class="radar-scope-btn px-2.5 py-1 rounded-full border transition-colors">宽基 ETF</button>
+            <button type="button" data-rscope="sector" class="radar-scope-btn px-2.5 py-1 rounded-full border transition-colors">行业/主题 ETF</button>
+            <button type="button" data-rscope="active" class="radar-scope-btn px-2.5 py-1 rounded-full border transition-colors">仅看放量/溢价异动</button>
+          </div>
+          <input id="radar-search" type="search" placeholder="搜代码/名称/赛道…"
+            class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs w-44" />
+        </div>
+
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">ETF / 代码</th>
+                <th class="py-2 px-2 font-medium text-left">赛道</th>
+                <th class="py-2 px-2 font-medium">现价</th>
+                <th class="py-2 px-2 font-medium">涨跌幅</th>
+                <th class="py-2 px-2 font-medium">实时IOPV</th>
+                <th class="py-2 px-2 font-medium">折溢价率</th>
+                <th class="py-2 px-2 font-medium">成交额(亿)</th>
+                <th class="py-2 px-2 font-medium">量比</th>
+                <th class="py-2 px-2 font-medium">外盘买盘</th>
+                <th class="py-2 pl-2 font-medium">场内信号诊断</th>
+              </tr>
+            </thead>
+            <tbody id="radar-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 宽基与成本线 (BROAD & COST) ==================== -->
+    <section id="panel-broad" class="hidden space-y-3.5 min-w-0">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">6大旗舰宽基 2023-10 以来增量仓位动态成本线</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">点击任意一行可在下方切换绘制该 ETF 逐日收盘价 vs 国家队移动平均成本线</p>
+          </div>
+          <span id="cost-val-mode-tag" class="text-xs font-medium px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">—</span>
+        </div>
+
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">宽基 / 代码</th>
+                <th class="py-2 px-2.5 font-medium">增量份额(亿份)</th>
+                <th class="py-2 px-2.5 font-medium">动态成本价</th>
+                <th class="py-2 px-2.5 font-medium">当前估值价</th>
+                <th class="py-2 px-2.5 font-medium">折算指数成本线</th>
+                <th class="py-2 px-2.5 font-medium">当前指数点位</th>
+                <th class="py-2 px-2.5 font-medium">增量市值(亿)</th>
+                <th class="py-2 px-2.5 font-medium">实时浮盈亏</th>
+                <th class="py-2 pl-2.5 font-medium">高抛已实现</th>
+              </tr>
+            </thead>
+            <tbody id="cost-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+            <tfoot id="cost-tfoot" class="border-t-2 border-[var(--border)] font-semibold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">ETF 市价 vs 动态成本线</h3>
+            <div id="cost-etf-pills" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-xs"></div>
+          </div>
+          <div id="cost-hover-text" class="rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] tabular-nums">
+            移动光标查看每日成本均价与偏离度
+          </div>
+          <div class="relative w-full h-[230px] select-none touch-pan-y">
+            <canvas id="canvas-cost" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">资金水位与「剩余现金筹码 ≥4501亿」演变</h3>
+          </div>
+          <div id="cash-chart-hover" class="rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] tabular-nums">—</div>
+          <div class="relative w-full h-[230px] select-none touch-pan-y">
+            <canvas id="canvas-cash" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">全口径 16 只国家队重仓宽基 ETF 申赎矩阵</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">涵盖同一指数下华泰柏瑞/易方达/华夏/嘉实/南方/广发/富国等全部汇金主力宽基席位</p>
+          </div>
+          <span id="b16-date-tag" class="text-xs text-[var(--muted-foreground)] tabular-nums">—</span>
+        </div>
+
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">代码 / 名称</th>
+                <th class="py-2 px-2 font-medium text-left">跟踪指数</th>
+                <th class="py-2 px-2 font-medium">最新份额(亿份)</th>
+                <th class="py-2 px-2 font-medium">单日变动(亿份)</th>
+                <th class="py-2 px-2 font-medium">单日净流入(亿)</th>
+                <th class="py-2 px-2 font-medium">近5日(亿)</th>
+                <th class="py-2 px-2 font-medium">近20日(亿)</th>
+                <th class="py-2 pl-2 font-medium text-left">国家队持仓备注</th>
+              </tr>
+            </thead>
+            <tbody id="b16-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+            <tfoot id="b16-tfoot" class="border-t-2 border-[var(--border)] font-semibold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold">国家队六大官方 ETF 账户实名持仓基准</h2>
+          <span id="base-asof" class="text-xs text-[var(--muted-foreground)]">—</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium">国家队账户主体</th>
+                <th class="py-2 px-2.5 font-medium">进入前十ETF数</th>
+                <th class="py-2 px-2.5 font-medium">持有份额(亿份)</th>
+                <th class="py-2 px-2.5 font-medium">持仓市值(亿元)</th>
+                <th class="py-2 pl-2.5 font-medium">平均持仓占比</th>
+              </tr>
+            </thead>
+            <tbody id="base-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 行业/主题 ETF (52 ETFs) ==================== -->
+    <section id="panel-sector_etf" class="hidden space-y-3.5 min-w-0">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">全市场 52 只国家队持仓 ETF（19个宽基与行业/主题赛道）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              包含汇金资管单一计划、社保基金、证金、诚通、国新布局的芯片、医药、军工、金融、光伏、有色、红利与转债 ETF；点击行可展开实名持有人名单
+            </p>
+          </div>
+        </div>
+
+        <div id="etf-ind-chips" class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap text-xs tabular-nums"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[var(--muted-foreground)]">持仓机构:</span>
+            <button type="button" data-egrp="all" class="etf-grp-btn px-2.5 py-1 rounded-md border transition-colors">全部</button>
+            <button type="button" data-egrp="中央汇金" class="etf-grp-btn px-2.5 py-1 rounded-md border transition-colors">中央汇金</button>
+            <button type="button" data-egrp="汇金资管" class="etf-grp-btn px-2.5 py-1 rounded-md border transition-colors">汇金资管(含专户)</button>
+            <button type="button" data-egrp="社保基金" class="etf-grp-btn px-2.5 py-1 rounded-md border transition-colors">社保基金</button>
+            <button type="button" data-egrp="证金公司" class="etf-grp-btn px-2.5 py-1 rounded-md border transition-colors">证金公司</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="etf-sort-sel" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+              <option value="nt_val_yi">按国家队持仓市值 ↓</option>
+              <option value="nt_ratio">按国家队控盘占比 ↓</option>
+              <option value="delta_ratio">按报告期占比增幅 ↓</option>
+              <option value="flow_1d_yi">按单日净流入 ↓</option>
+              <option value="flow_20d_yi">按近20日净流入 ↓</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">ETF / 代码</th>
+                <th class="py-2 px-2 font-medium text-left">赛道分类</th>
+                <th class="py-2 px-2 font-medium">国家队实名市值(亿)</th>
+                <th class="py-2 px-2 font-medium">国家队占比</th>
+                <th class="py-2 px-2 font-medium">较上期占比</th>
+                <th class="py-2 px-2 font-medium">最新总份额(亿份)</th>
+                <th class="py-2 px-2 font-medium">单日净流入(亿)</th>
+                <th class="py-2 px-2 font-medium">近20日(亿)</th>
+                <th class="py-2 pl-2 font-medium text-left">持仓军团</th>
+              </tr>
+            </thead>
+            <tbody id="etf52-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 重仓个股 (821 STOCKS) ==================== -->
+    <section id="panel-stocks" class="hidden space-y-3.5 min-w-0">
+      <div id="stk-group-cards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs tabular-nums"></div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">2026三季报 A 股国家队重仓个股全库（821家上市公司 · 6.28万亿元）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              对比 2026Q3 与 2026Q2 前十大流通股东；支持按军团、32个申万行业、新进/增持/减持动作及组合名称（如“社保基金413”）检索，点击个股行展开股东明细
+            </p>
+          </div>
+          <span id="stk-count-badge" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-semibold tabular-nums">—</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1 flex-wrap">
+            <button type="button" data-sact="all" class="stk-act-btn px-2.5 py-1 rounded-md border transition-colors">全部动作</button>
+            <button type="button" data-sact="新进" class="stk-act-btn px-2.5 py-1 rounded-md border transition-colors">新进</button>
+            <button type="button" data-sact="增持" class="stk-act-btn px-2.5 py-1 rounded-md border transition-colors">增持</button>
+            <button type="button" data-sact="减持" class="stk-act-btn px-2.5 py-1 rounded-md border transition-colors">减持</button>
+            <button type="button" data-sact="不变" class="stk-act-btn px-2.5 py-1 rounded-md border transition-colors">不变</button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="stk-ind-sel" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+              <option value="all">全部 32 个申万行业</option>
+            </select>
+            <select id="stk-sort-sel" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+              <option value="mv">按持仓市值 ↓</option>
+              <option value="mv_chg">按季度市值增量 ↓</option>
+              <option value="mv_drop">按季度市值减量 ↑</option>
+              <option value="ratio">按占流通股比例 ↓</option>
+            </select>
+            <input id="stk-search" type="search" placeholder="搜股票代码/名称/社保组合号…"
+              class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs w-48" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">股票 / 代码</th>
+                <th class="py-2 px-2 font-medium text-left">申万行业</th>
+                <th class="py-2 px-2 font-medium">2026Q3持仓市值(亿)</th>
+                <th class="py-2 px-2 font-medium">较Q2市值变动(亿)</th>
+                <th class="py-2 px-2 font-medium">占流通股比</th>
+                <th class="py-2 px-2 font-medium text-center">核心调仓动作</th>
+                <th class="py-2 pl-2 font-medium text-left">进驻国家队席位概览（点击展开详情）</th>
+              </tr>
+            </thead>
+            <tbody id="stk-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--card-border)] text-xs tabular-nums">
+          <span id="stk-page-info" class="text-[var(--muted-foreground)]">—</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-stk-prev" type="button" class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] disabled:opacity-40">上一页</button>
+            <button id="btn-stk-next" type="button" class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] disabled:opacity-40">下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: 期指对冲盘 (FUTURES) ==================== -->
+    <section id="panel-futures" class="hidden space-y-3.5 min-w-0">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">中金所股指期货机构席位净空头走势（中信期货 · IH/IF/IC/IM）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              净空头 = 持卖单量 − 持买单量（手）；净空单大幅增加通常对应现货买入后的套期保值需求上升，净空单骤降则偏向纯多敞口释放
+            </p>
+          </div>
+          <span id="fut-date-badge" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+        </div>
+
+        <div id="fut-legend" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs tabular-nums">
+          <div id="fut-leg-items" class="flex flex-wrap items-center gap-3 font-medium"></div>
+          <span id="fut-hover-text" class="text-[var(--muted-foreground)]">移动光标查看每日四品种净空头手数</span>
+        </div>
+
+        <div class="relative w-full h-[260px] sm:h-[300px] select-none touch-pan-y">
+          <canvas id="canvas-futures" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold">最新交易日各月份合约多空持仓与单日增减明细</h2>
+        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+                <th class="py-2 pr-3 text-left font-medium">品种</th>
+                <th class="py-2 px-2.5 font-medium text-left">合约代码</th>
+                <th class="py-2 px-2.5 font-medium">多头持仓(手)</th>
+                <th class="py-2 px-2.5 font-medium">多头增减</th>
+                <th class="py-2 px-2.5 font-medium">空头持仓(手)</th>
+                <th class="py-2 px-2.5 font-medium">空头增减</th>
+                <th class="py-2 px-2.5 font-medium">净空头(手)</th>
+                <th class="py-2 pl-2.5 font-medium">净空头变动</th>
+              </tr>
+            </thead>
+            <tbody id="fut-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+            <tfoot id="fut-tfoot" class="border-t-2 border-[var(--border)] font-semibold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: 全景口径 (METHODOLOGY) ==================== -->
+    <section id="panel-methodology" class="hidden space-y-3.5 min-w-0">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4 text-xs sm:text-sm leading-relaxed">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">「应跟踪尽跟踪」五层全口径数据拼图说明</h2>
+          <p class="text-[var(--muted-foreground)] mt-1">
+            单一数据源无法看清国家队全貌。本终端将公开市场所有合法可获取的五个维度交叉印证：
+          </p>
+          <ul class="list-disc pl-5 mt-2 space-y-1.5 text-[var(--muted-foreground)]">
+            <li><strong class="text-[var(--foreground)]">第一层 · 盘中秒级场内雷达（56只ETF + 7大指数）</strong>：监控实时成交额、量比放量倍数、IOPV 折溢价率与外盘主动买盘占比。解决 2026-11-30 起停供盘中实时申赎笔数后的盘中感知盲区。</li>
+            <li><strong class="text-[var(--foreground)]">第二层 · 每日 T+1 宽基平准盘（6只旗舰 + 16只全宽基）</strong>：利用汇金高控盘宽基的沪深清算份额反推净申赎金额、2023-10 动态成本均价、折算指数成本点位及回笼现金筹码下限（≥4,501 亿元）。</li>
+            <li><strong class="text-[var(--foreground)]">第三层 · 每日盘后中金所股指期货席位（IH/IF/IC/IM）</strong>：追踪头部机构席位多空持仓与净空单变化，结合现货 ETF 申赎区分「对冲套保」与「单边做多」。</li>
+            <li><strong class="text-[var(--foreground)]">第四层 · 半年报/年报 52 只宽基与行业主题 ETF 实名盘（19个赛道）</strong>：穿透中央汇金、汇金资管专户、社保、证金、国新、诚通在芯片、军工、医药、红利、光伏等行业 ETF 上的中期配置迁移。</li>
+            <li><strong class="text-[var(--foreground)]">第五层 · 季报 821 只 A 股上市公司前十大流通股东（6.28万亿元）</strong>：一年四次完整追踪中央汇金/证金压舱石底仓，以及全国社保基金（615股）、国家产业基金（30股）、国新投资（23股）、养老基金（177股）的新进与加减仓阿尔法线索。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav aria-label="底部导航" class="flex sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--card)] border-t border-[var(--border)] overflow-x-auto whitespace-nowrap py-1.5 px-1 gap-0.5">
+    <button type="button" data-tab="overview" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">总览</button>
+    <button type="button" data-tab="radar" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">雷达</button>
+    <button type="button" data-tab="broad" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">宽基</button>
+    <button type="button" data-tab="sector_etf" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">行业ETF</button>
+    <button type="button" data-tab="stocks" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">821股</button>
+    <button type="button" data-tab="futures" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">期指</button>
+  </nav>
+
+  <script>
+  (() => {
+    const RAW = window.__TRACKER_DATA__;
+    if (!RAW || !RAW.dates || !RAW.dates.length) return;
+
+    const POLL_SEC = 15;
+    const STK_PAGE_SIZE = 40;
+    const $ = id => document.getElementById(id);
+
+    const isStandalone = !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    let standaloneDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    function injectStandaloneTokens() {
+      if (!isStandalone) return;
+      const s = document.documentElement.style;
+      const t = standaloneDark ? {
+        '--background': '#0f1319', '--card': '#171c24', '--secondary': '#212834',
+        '--border': '#2b3444', '--card-border': '#232b38',
+        '--foreground': '#f1f5f9', '--muted-foreground': '#94a3b8',
+        '--primary': '#60a5fa', '--link': '#60a5fa',
+        '--warning': '#f59e0b', '--error': '#f87171', '--success': '#34d399',
+        '--chart-1': '#60a5fa', '--chart-2': '#2dd4bf', '--chart-3': '#fbbf24',
+        '--chart-4': '#f87171', '--chart-5': '#38bdf8', '--chart-6': '#a3e635'
+      } : {
+        '--background': '#f4f6f9', '--card': '#ffffff', '--secondary': '#eef2f6',
+        '--border': '#dde3ec', '--card-border': '#edf1f7',
+        '--foreground': '#0f172a', '--muted-foreground': '#64748b',
+        '--primary': '#2563eb', '--link': '#2563eb',
+        '--warning': '#d97706', '--error': '#dc2626', '--success': '#16a34a',
+        '--chart-1': '#2563eb', '--chart-2': '#0d9488', '--chart-3': '#d97706',
+        '--chart-4': '#dc2626', '--chart-5': '#0284c7', '--chart-6': '#65a30d'
+      };
+      Object.entries(t).forEach(([k, v]) => s.setProperty(k, v));
+      document.documentElement.classList.toggle('light', !standaloneDark);
+      const btn = $('btn-standalone-theme');
+      if (btn) { btn.classList.remove('hidden'); btn.textContent = standaloneDark ? '浅色' : '深色'; }
+    }
+    injectStandaloneTokens();
+
+    const state = {
+      activeTab: 'overview',
+      autoPoll: true,
+      countdown: POLL_SEC,
+      pnlRealtime: true,
+      redUp: true,
+      sandboxBlocked: false,
+      ovRange: '1y',
+      ovShareKey: 'all6',
+      ovIdxKey: 'cyb',
+      ovHoverIdx: null,
+      radarScope: 'all',
+      radarQuery: '',
+      costEtfCode: '510300',
+      costHoverIdx: null,
+      cashHoverIdx: null,
+      etfIndFilter: 'all',
+      etfGrpFilter: 'all',
+      etfSortBy: 'nt_val_yi',
+      expandedEtf: null,
+      stkGroup: 'all',
+      stkAction: 'all',
+      stkInd: 'all',
+      stkSort: 'mv',
+      stkQuery: '',
+      stkPage: 1,
+      expandedStk: null,
+      futHoverIdx: null,
+    };
+
+    let rt = RAW.initial_realtime || { etfs: {}, indices: {} };
+    let model = null;
+
+    const allMonitoredEtfs = (() => {
+      const map = new Map();
+      (RAW.etf_universe?.etfs || []).forEach(e => map.set(e.code, { code: e.code, exch: e.exch, name: e.name, industry: e.industry }));
+      (RAW.broad16?.etfs || []).forEach(e => {
+        if (!map.has(e.code)) map.set(e.code, { code: e.code, exch: e.exch, name: e.name, industry: '宽基' });
+      });
+      RAW.etf_meta.forEach(m => {
+        if (!map.has(m.code)) map.set(m.code, { code: m.code, exch: m.exch || 'sh', name: m.name, industry: '宽基' });
+      });
+      return Array.from(map.values());
+    })();
+
+    function buildCoreModel() {
+      const dates = RAW.dates, N = dates.length;
+      const codes = RAW.etf_meta.map(m => m.code);
+      const idx0 = Math.max(0, dates.findIndex(d => d >= RAW.start_anchor));
+      let ytdBaseIdx = 0;
+      const curYr = dates[N - 1].slice(0, 4);
+      for (let i = N - 1; i >= 0; i--) { if (dates[i].slice(0, 4) < curYr) { ytdBaseIdx = i; break; } }
+
+      const totShares = new Array(N).fill(0), dailyNetFlow = new Array(N).fill(0);
+      for (let i = 0; i < N; i++) {
+        let sSum = 0, fSum = 0;
+        for (const c of codes) {
+          const s = RAW.etf_shares[c][i];
+          sSum += s;
+          if (i > 0) fSum += (s - RAW.etf_shares[c][i - 1]) * RAW.etf_prices[c][i];
+        }
+        totShares[i] = sSum; dailyNetFlow[i] = fSum;
+      }
+
+      const costLineSeries = {}, finalCostPool = {}, finalIncSh = {}, finalRealized = {};
+      codes.forEach(c => { costLineSeries[c] = new Array(N).fill(null); finalCostPool[c] = 0; finalIncSh[c] = 0; finalRealized[c] = 0; });
+      const cumCashSeries = new Array(N).fill(0), peakCashSeries = new Array(N).fill(0), cashReserveSeries = new Array(N).fill(0);
+
+      let cumCash = 0, peakCash = 0;
+      for (let i = idx0 + 1; i < N; i++) {
+        let cf = 0;
+        for (const c of codes) {
+          const ds = RAW.etf_shares[c][i] - RAW.etf_shares[c][i - 1];
+          const px = RAW.etf_prices[c][i];
+          cf += ds * px;
+          if (ds > 0) { finalCostPool[c] += ds * px; finalIncSh[c] += ds; }
+          else if (ds < 0 && finalIncSh[c] > 0) {
+            const sell = Math.min(-ds, finalIncSh[c]);
+            const avgC = finalCostPool[c] / finalIncSh[c];
+            finalRealized[c] += sell * (px - avgC);
+            finalCostPool[c] -= sell * avgC;
+            finalIncSh[c] -= sell;
+          }
+          costLineSeries[c][i] = finalIncSh[c] > 0.05 ? finalCostPool[c] / finalIncSh[c] : null;
+        }
+        cumCash += cf;
+        if (cumCash > peakCash) peakCash = cumCash;
+        cumCashSeries[i] = cumCash; peakCashSeries[i] = peakCash; cashReserveSeries[i] = peakCash - cumCash;
+      }
+      model = { dates, N, codes, idx0, ytdBaseIdx, totShares, dailyNetFlow, costLineSeries, finalCostPool, finalIncSh, finalRealized, cumCashSeries, peakCashSeries, cashReserveSeries };
+    }
+
+    function loadJsonpBatch(syms) {
+      return new Promise(resolve => {
+        const script = document.createElement('script');
+        script.charset = 'gbk';
+        script.src = `https://qt.gtimg.cn/q=${syms.join(',')}&_t=${Date.now()}`;
+        const clean = () => { if (script.parentNode) script.parentNode.removeChild(script); };
+        script.onload = () => { clean(); resolve(true); };
+        script.onerror = () => { clean(); resolve(false); };
+        document.head.appendChild(script);
+      });
+    }
+
+    async function pollAllRealtimeQuotes() {
+      const etfSyms = allMonitoredEtfs.map(e => `${e.exch}${e.code}`);
+      const idxSyms = RAW.idx_meta.map(m => m.symbol);
+      const allSyms = [...etfSyms, ...idxSyms];
+      const ok1 = await loadJsonpBatch(allSyms.slice(0, 35));
+      if (!ok1) {
+        state.sandboxBlocked = true;
+        $('sandbox-tip')?.classList.remove('hidden');
+        return false;
+      }
+      if (allSyms.length > 35) await loadJsonpBatch(allSyms.slice(35));
+
+      let latestQt = '';
+      const parseSym = sym => {
+        const rawStr = window['v_' + sym];
+        if (!rawStr) return null;
+        const f = rawStr.split('~');
+        if (f.length < 52) return null;
+        const ts = (f[30] || '').trim();
+        const qTime = ts.length >= 14 ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}:${ts.slice(12,14)}` : ts;
+        if (qTime > latestQt) latestQt = qTime;
+        const outer = parseFloat(f[7]) || 0, inner = parseFloat(f[8]) || 0, tot = outer + inner;
+        const vr = f[49] ? parseFloat(f[49]) : null;
+        const prem = f.length > 77 && f[77] !== '' ? parseFloat(f[77]) : null;
+        let sig = '常态交投', sigLv = 'normal';
+        if ((vr || 0) >= 1.5 && prem !== null && prem >= 0.03) { sig = '放量溢价 · 疑似扫货'; sigLv = 'strong'; }
+        else if ((vr || 0) >= 1.35) { sig = '显著放量 · 资金活跃'; sigLv = 'medium'; }
+        else if (prem !== null && prem >= 0.05) { sig = '场内溢价 · 申购驱动'; sigLv = 'medium'; }
+        else if (prem !== null && prem <= -0.15) { sig = '场内折价 · 抛压偏大'; sigLv = 'weak'; }
+        return {
+          code: f[2], name: f[1], price: parseFloat(f[3]) || 0, prev_close: parseFloat(f[4]) || 0,
+          chg_pct: parseFloat(f[32]) || 0, amount_yi: Math.round(((parseFloat(f[37]) || 0) / 10000) * 100) / 100,
+          vol_ratio: vr, vwap: f[51] ? parseFloat(f[51]) : null, premium_pct: prem,
+          iopv: f.length > 78 && f[78] !== '' ? parseFloat(f[78]) : null,
+          buy_ratio_pct: tot > 0 ? Math.round((outer / tot) * 1000) / 10 : null,
+          quote_time: qTime, signal: sig, signal_level: sigLv
+        };
+      };
+
+      const etfs = {};
+      allMonitoredEtfs.forEach(e => { const q = parseSym(`${e.exch}${e.code}`); if (q) etfs[e.code] = q; });
+      const indices = {};
+      RAW.idx_meta.forEach(m => { const q = parseSym(m.symbol); if (q) indices[m.key] = q; });
+
+      if (Object.keys(etfs).length > 0) {
+        state.sandboxBlocked = false;
+        $('sandbox-tip')?.classList.add('hidden');
+        rt = { quote_time: latestQt, market_status: '实时直连中', etfs, indices };
+      }
+      return true;
+    }
+
+    function getThemePalette() {
+      const cs = getComputedStyle(document.documentElement);
+      const pick = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+      const isLight = isStandalone ? !standaloneDark : document.documentElement.classList.contains('light');
+      const fg = pick('--foreground', isLight ? '#0f172a' : '#f1f5f9');
+      const muted = pick('--muted-foreground', isLight ? '#64748b' : '#94a3b8');
+      const border = pick('--border', isLight ? '#dde3ec' : '#2b3444');
+      const primary = pick('--primary', '#2563eb');
+      const errCol = pick('--error', '#dc2626');
+      const okCol = pick('--success', '#16a34a');
+      const warnCol = pick('--warning', '#d97706');
+      return {
+        fg, muted, border, primary, warnCol, isLight,
+        upCol: state.redUp ? errCol : okCol,
+        downCol: state.redUp ? okCol : errCol,
+        seriesCols: [
+          pick('--chart-1', '#2563eb'), pick('--chart-2', '#0d9488'), pick('--chart-3', '#d97706'),
+          pick('--chart-4', '#dc2626'), pick('--chart-5', '#0284c7'), pick('--chart-6', '#65a30d')
+        ]
+      };
+    }
+
+    function signCls(val) {
+      if (val > 1e-6) return state.redUp ? 'text-[var(--error)]' : 'text-[var(--success)]';
+      if (val < -1e-6) return state.redUp ? 'text-[var(--success)]' : 'text-[var(--error)]';
+      return 'text-[var(--muted-foreground)]';
+    }
+
+    function fmtNum(val, dec = 1, forceSign = false) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      const s = Math.abs(val) < Math.pow(10, -(dec + 1)) ? 0 : val;
+      const str = s.toLocaleString('zh-CN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      return (forceSign && s > 0 ? '+' : '') + str;
+    }
+
+    function getValPrice(code, preferRt = true) {
+      if (preferRt && rt && rt.etfs && rt.etfs[code] && rt.etfs[code].price > 0) return rt.etfs[code].price;
+      return RAW.etf_prices[code]?.[model.N - 1] || 0;
+    }
+
+    function getValIdx(idxKey, preferRt = true) {
+      if (preferRt && rt && rt.indices && rt.indices[idxKey] && rt.indices[idxKey].price > 0) return rt.indices[idxKey].price;
+      const arr = RAW.indices[idxKey] || [];
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] != null) return arr[i];
+      return 0;
+    }
+
+    function getRangeStartIdx(r) {
+      const N = model.N;
+      if (r === '3m') return Math.max(0, N - 63);
+      if (r === '6m') return Math.max(0, N - 125);
+      if (r === '1y') return Math.max(0, N - 243);
+      return 0;
+    }
+
+    function renderHeaderAndStrip() {
+      $('share-date-label').textContent = `ETF份额 ${model.dates[model.N - 1]}`;
+      $('stock-date-label').textContent = `个股 ${RAW.stocks_q3?.report_date || '2026-09-30'}`;
+      if (state.sandboxBlocked) {
+        $('conn-status').textContent = '全口径快照 (无后台进程)';
+        $('conn-dot').className = 'inline-block w-2 h-2 rounded-full bg-[var(--warning)]';
+      } else {
+        $('conn-status').textContent = rt.market_status || '实时直连';
+        $('conn-dot').className = 'inline-block w-2 h-2 rounded-full bg-[var(--success)]';
+      }
+      if (rt && rt.quote_time) $('quote-ts-label').textContent = `盘口 ${rt.quote_time.slice(5)}`;
+
+      if (rt && rt.indices) {
+        $('index-strip').innerHTML = RAW.idx_meta.map(m => {
+          const q = rt.indices[m.key];
+          if (!q) return '';
+          return `
+            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2.5 py-2">
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>${m.label}</span>
+                <span class="font-semibold ${signCls(q.chg_pct)}">${fmtNum(q.chg_pct, 2, true)}%</span>
+              </div>
+              <div class="text-sm font-bold mt-0.5 ${signCls(q.chg_pct)}">${fmtNum(q.price, 2)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderOverviewTab() {
+      const { N, dates, totShares, dailyNetFlow, ytdBaseIdx, cashReserveSeries, peakCashSeries, cumCashSeries } = model;
+      const etfBaseYi = RAW.broad16?.baseline?.total_value_yi || 15400;
+      const stkYi = RAW.stocks_q3?.total_mv_yi || 62819;
+      $('pano-total-mv').textContent = `${fmtNum((etfBaseYi + stkYi) / 10000, 2)} 万亿元`;
+      $('pano-total-sub').textContent = `ETF ${(etfBaseYi / 10000).toFixed(2)}万亿(52只) + 个股 ${(stkYi / 10000).toFixed(2)}万亿(821股)`;
+
+      $('card-cash-val').textContent = fmtNum(cashReserveSeries[N - 1], 0);
+      $('cash-sub-line').textContent = `峰值投入 ${fmtNum(peakCashSeries[N - 1], 0)}亿 − 净占用 ${fmtNum(cumCashSeries[N - 1], 0)}亿`;
+
+      let totMv = 0, totCost = 0, totReal = 0;
+      model.codes.forEach(c => {
+        totMv += model.finalIncSh[c] * getValPrice(c, state.pnlRealtime);
+        totCost += model.finalCostPool[c];
+        totReal += model.finalRealized[c];
+      });
+      const upnl = totMv - totCost, upnlPct = totCost > 0 ? (upnl / totCost) * 100 : 0;
+      $('pnl-card-title').textContent = state.pnlRealtime ? '6只宽基实时浮盈亏' : `6只宽基清算浮盈亏`;
+      $('btn-pnl-toggle').textContent = state.pnlRealtime ? '看T+1清算' : '看实时重估';
+      $('card-pnl-val').className = `text-xl sm:text-2xl font-bold ${signCls(upnl)}`;
+      $('card-pnl-val').textContent = `${fmtNum(upnl, 0, true)}亿`;
+      $('card-pnl-pct').className = `text-xs font-semibold ${signCls(upnl)}`;
+      $('card-pnl-pct').textContent = `(${fmtNum(upnlPct, 1, true)}%)`;
+      $('pnl-realized-txt').innerHTML = `2023-10起高抛已实现 <span class="font-semibold ${signCls(totReal)}">${fmtNum(totReal, 0, true)}亿</span>`;
+
+      const fut = RAW.futures;
+      if (fut && fut.latest && fut.latest.contracts) {
+        let netChg = 0, totShortNet = 0;
+        (fut.products || []).forEach(p => {
+          (fut.latest.contracts[p] || []).forEach(c => {
+            totShortNet += (c[3] - c[1]);
+            netChg += (c[4] - c[2]);
+          });
+        });
+        $('pano-fut-val').className = `text-xl sm:text-2xl font-bold mt-1 ${signCls(-netChg)}`;
+        $('pano-fut-val').textContent = `${fmtNum(netChg, 0, true)} 手`;
+        $('pano-fut-sub').textContent = `${fut.latest.date} 总净空单 ${totShortNet.toLocaleString()} 手`;
+      }
+
+      const curTot = totShares[N - 1], chg1d = curTot - totShares[N - 2];
+      const pct1d = (chg1d / totShares[N - 2]) * 100, flow1d = dailyNetFlow[N - 1];
+      const chg5d = curTot - totShares[N - 6];
+      let flow5d = 0; for (let i = N - 5; i < N; i++) flow5d += dailyNetFlow[i];
+      const chg20d = curTot - totShares[N - 21];
+      let flow20d = 0; for (let i = N - 20; i < N; i++) flow20d += dailyNetFlow[i];
+      const ytdRatio = (curTot / totShares[ytdBaseIdx]) * 100;
+
+      $('hero-headline').innerHTML = `${dates[N - 1]} 6只核心宽基 <span class="${signCls(chg1d)}">${fmtNum(chg1d, 2, true)} 亿份 (${fmtNum(pct1d, 2, true)}%) · 约 ${fmtNum(flow1d, 0, true)} 亿元</span>`;
+      $('hero-total-badge').textContent = `总份额 ${fmtNum(curTot, 1)} 亿份（为年初 ${fmtNum(ytdRatio, 1)}%）`;
+
+      $('stat-5d').className = `text-sm sm:text-base font-bold mt-0.5 ${signCls(chg5d)}`;
+      $('stat-5d').textContent = `${fmtNum(chg5d, 1, true)} 亿份`;
+      $('stat-5d-sub').textContent = `约 ${fmtNum(flow5d, 0, true)} 亿元`;
+
+      $('stat-20d').className = `text-sm sm:text-base font-bold mt-0.5 ${signCls(chg20d)}`;
+      $('stat-20d').textContent = `${fmtNum(chg20d, 1, true)} 亿份`;
+      $('stat-20d-sub').textContent = `约 ${fmtNum(flow20d, 0, true)} 亿元`;
+
+      const b16List = RAW.broad16?.etfs || [];
+      const b16_1d = b16List.reduce((a, x) => a + (x.flow_1d_yi || 0), 0);
+      const b16_20d = b16List.reduce((a, x) => a + (x.flow_20d_yi || 0), 0);
+      $('stat-b16-1d').className = `text-sm sm:text-base font-bold mt-0.5 ${signCls(b16_1d)}`;
+      $('stat-b16-1d').textContent = `${fmtNum(b16_1d, 1, true)} 亿元`;
+      $('stat-b16-20d').textContent = `近20日累计 ${fmtNum(b16_20d, 0, true)} 亿元`;
+
+      let allAmt = 0, activeCnt = 0;
+      Object.values(rt.etfs || {}).forEach(q => {
+        allAmt += q.amount_yi || 0;
+        if (q.signal_level === 'strong' || q.signal_level === 'medium') activeCnt++;
+      });
+      $('stat-rt-amt').textContent = `${fmtNum(allAmt, 1)} 亿元`;
+      $('stat-rt-amt-sub').textContent = `放量/溢价异动 ${activeCnt} 只`;
+
+      const actSeg = 'bg-[var(--card)] text-[var(--foreground)] shadow-sm';
+      const idleSeg = 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      document.querySelectorAll('.ov-range-btn').forEach(b => {
+        b.className = `ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors ${b.dataset.range === state.ovRange ? actSeg : idleSeg}`;
+      });
+      document.querySelectorAll('.ov-sh-pill').forEach(b => {
+        const act = b.dataset.shkey === state.ovShareKey;
+        b.className = `ov-sh-pill px-2.5 py-1 rounded-full border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+      document.querySelectorAll('.ov-idx-pill').forEach(b => {
+        const act = b.dataset.idxkey === state.ovIdxKey;
+        b.className = `ov-idx-pill px-2.5 py-1 rounded-full border transition-colors ${
+          act ? 'border-[var(--primary)] border-dashed text-[var(--primary)] font-semibold bg-[var(--secondary)]'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+      $('ov-leg-share').textContent = state.ovShareKey === 'all6' ? '6只合计' : (RAW.etf_meta.find(m => m.code === state.ovShareKey)?.label || '');
+      $('ov-leg-idx').textContent = RAW.idx_meta.find(m => m.key === state.ovIdxKey)?.label || '';
+      drawOverviewChart();
+    }
+
+    function renderRadarTab() {
+      $('radar-ts-tag').textContent = `盘口时间：${rt.quote_time || '—'}`;
+      document.querySelectorAll('.radar-scope-btn').forEach(b => {
+        const act = b.dataset.rscope === state.radarScope;
+        b.className = `radar-scope-btn px-2.5 py-1 rounded-full border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      const qStr = state.radarQuery.trim().toLowerCase();
+      let rows = allMonitoredEtfs.map(e => ({ ...e, q: (rt.etfs && rt.etfs[e.code]) || {} }));
+      if (state.radarScope === 'broad') rows = rows.filter(r => r.industry === '宽基');
+      else if (state.radarScope === 'sector') rows = rows.filter(r => r.industry !== '宽基');
+      else if (state.radarScope === 'active') rows = rows.filter(r => r.q.signal_level === 'strong' || r.q.signal_level === 'medium');
+      if (qStr) rows = rows.filter(r => r.code.includes(qStr) || (r.q.name || r.name).toLowerCase().includes(qStr) || r.industry.toLowerCase().includes(qStr));
+      rows.sort((a, b) => (b.q.amount_yi || 0) - (a.q.amount_yi || 0));
+
+      $('radar-tbody').innerHTML = rows.map(r => {
+        const q = r.q, prem = q.premium_pct;
+        const sigCls = q.signal_level === 'strong' ? 'text-[var(--error)] font-bold'
+          : q.signal_level === 'medium' ? 'text-[var(--warning)] font-semibold'
+          : q.signal_level === 'weak' ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]';
+        return `
+          <tr class="hover:bg-[var(--secondary)] transition-colors text-right">
+            <td class="py-2 pr-3 text-left sticky left-0 bg-[var(--card)]">
+              <div class="font-semibold text-[var(--foreground)]">${q.name || r.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${r.code}</div>
+            </td>
+            <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${r.industry}</td>
+            <td class="py-2 px-2 font-bold ${signCls(q.chg_pct)}">${fmtNum(q.price, 3)}</td>
+            <td class="py-2 px-2 font-bold ${signCls(q.chg_pct)}">${fmtNum(q.chg_pct, 2, true)}%</td>
+            <td class="py-2 px-2">${q.iopv ? fmtNum(q.iopv, 4) : '—'}</td>
+            <td class="py-2 px-2 font-semibold ${prem != null ? signCls(prem) : 'text-[var(--muted-foreground)]'}">${prem != null ? fmtNum(prem, 2, true) + '%' : '—'}</td>
+            <td class="py-2 px-2 font-semibold">${fmtNum(q.amount_yi, 2)}</td>
+            <td class="py-2 px-2 font-semibold ${(q.vol_ratio || 0) >= 1.35 ? 'text-[var(--warning)]' : ''}">${q.vol_ratio != null ? fmtNum(q.vol_ratio, 2) + 'x' : '—'}</td>
+            <td class="py-2 px-2">${q.buy_ratio_pct != null ? fmtNum(q.buy_ratio_pct, 1) + '%' : '—'}</td>
+            <td class="py-2 pl-2 ${sigCls}">${q.signal || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderBroadTab() {
+      $('cost-val-mode-tag').textContent = rt.quote_time ? `按实时行情 (${rt.quote_time.slice(5, 16)}) 估值` : '按 T+1 清算估值';
+      let sumMv = 0, sumCost = 0, sumUpnl = 0, sumReal = 0;
+      $('cost-tbody').innerHTML = RAW.etf_meta.map(m => {
+        const c = m.code, inc = model.finalIncSh[c], cost = model.finalCostPool[c];
+        const avgCost = inc > 0 ? cost / inc : 0, curPx = getValPrice(c, true);
+        const mv = inc * curPx, upnl = mv - cost, upnlPct = cost > 0 ? (upnl / cost) * 100 : 0;
+        const real = model.finalRealized[c], idxNow = getValIdx(m.idx_key, true);
+        const idxCost = curPx > 0 && avgCost > 0 ? idxNow * (avgCost / curPx) : 0;
+        sumMv += mv; sumCost += cost; sumUpnl += upnl; sumReal += real;
+        const isSel = state.costEtfCode === c;
+        return `
+          <tr data-rowcode="${c}" class="cost-row cursor-pointer transition-colors text-right ${isSel ? 'bg-[var(--secondary)]' : 'hover:bg-[var(--secondary)]'}">
+            <td class="py-2.5 pr-3 text-left sticky left-0 ${isSel ? 'bg-[var(--secondary)]' : 'bg-[var(--card)]'}">
+              <div class="font-semibold text-[var(--foreground)]">${m.label} · ${c}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${m.name}</div>
+            </td>
+            <td class="py-2.5 px-2.5">${fmtNum(inc, 1)}</td>
+            <td class="py-2.5 px-2.5 font-semibold">${fmtNum(avgCost, 3)}</td>
+            <td class="py-2.5 px-2.5 font-semibold">${fmtNum(curPx, 3)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-[var(--warning)]">${fmtNum(idxCost, 0)} 点</td>
+            <td class="py-2.5 px-2.5">${fmtNum(idxNow, 0)} 点</td>
+            <td class="py-2.5 px-2.5">${fmtNum(mv, 1)}</td>
+            <td class="py-2.5 px-2.5 font-semibold ${signCls(upnl)}">${fmtNum(upnl, 1, true)}亿 (${fmtNum(upnlPct, 1, true)}%)</td>
+            <td class="py-2.5 pl-2.5 ${signCls(real)}">${fmtNum(real, 1, true)}亿</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.cost-row').forEach(tr => tr.addEventListener('click', () => { state.costEtfCode = tr.dataset.rowcode; state.costHoverIdx = null; renderBroadTab(); }));
+      $('cost-tfoot').innerHTML = `
+        <tr class="text-right">
+          <td class="py-2.5 pr-3 text-left sticky left-0 bg-[var(--card)]">6只合计</td>
+          <td class="py-2.5 px-2.5">${fmtNum(model.codes.reduce((a, c) => a + model.finalIncSh[c], 0), 1)}</td>
+          <td colspan="4" class="py-2.5 px-2.5 text-[var(--muted-foreground)]">—</td>
+          <td class="py-2.5 px-2.5">${fmtNum(sumMv, 0)}</td>
+          <td class="py-2.5 px-2.5 ${signCls(sumUpnl)}">${fmtNum(sumUpnl, 0, true)}亿 (${fmtNum(sumCost > 0 ? (sumUpnl / sumCost) * 100 : 0, 1, true)}%)</td>
+          <td class="py-2.5 pl-2.5 ${signCls(sumReal)}">${fmtNum(sumReal, 0, true)}亿</td>
+        </tr>
+      `;
+
+      document.querySelectorAll('.cost-etf-pill').forEach(b => {
+        const act = b.dataset.costcode === state.costEtfCode;
+        b.className = `cost-etf-pill px-2 py-0.5 rounded-full border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      const b16 = RAW.broad16?.etfs || [];
+      $('b16-date-tag').textContent = `份额日期：${RAW.broad16?.updated_date || model.dates[model.N - 1]}`;
+      $('b16-tbody').innerHTML = b16.map(e => `
+        <tr class="hover:bg-[var(--secondary)] transition-colors text-right">
+          <td class="py-2 pr-3 text-left sticky left-0 bg-[var(--card)]">
+            <span class="font-semibold text-[var(--foreground)]">${e.code}</span> · ${e.name}
+          </td>
+          <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${e.index}</td>
+          <td class="py-2 px-2">${fmtNum(e.cur_sh_yi, 1)}</td>
+          <td class="py-2 px-2 font-medium ${signCls(e.chg_1d_sh)}">${fmtNum(e.chg_1d_sh, 2, true)}</td>
+          <td class="py-2 px-2 font-semibold ${signCls(e.flow_1d_yi)}">${fmtNum(e.flow_1d_yi, 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(e.flow_5d_yi)}">${fmtNum(e.flow_5d_yi, 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(e.flow_20d_yi)}">${fmtNum(e.flow_20d_yi, 1, true)}</td>
+          <td class="py-2 pl-2 text-left text-[var(--muted-foreground)]">${e.note}</td>
+        </tr>
+      `).join('');
+
+      const bSum = k => b16.reduce((a, x) => a + (x[k] || 0), 0);
+      $('b16-tfoot').innerHTML = `
+        <tr class="text-right">
+          <td class="py-2 pr-3 text-left sticky left-0 bg-[var(--card)]">16只宽基合计</td>
+          <td class="py-2 px-2"></td>
+          <td class="py-2 px-2">${fmtNum(bSum('cur_sh_yi'), 0)}</td>
+          <td class="py-2 px-2 ${signCls(bSum('chg_1d_sh'))}">${fmtNum(bSum('chg_1d_sh'), 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(bSum('flow_1d_yi'))}">${fmtNum(bSum('flow_1d_yi'), 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(bSum('flow_5d_yi'))}">${fmtNum(bSum('flow_5d_yi'), 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(bSum('flow_20d_yi'))}">${fmtNum(bSum('flow_20d_yi'), 1, true)}</td>
+          <td class="py-2 pl-2"></td>
+        </tr>
+      `;
+
+      const base = RAW.broad16?.baseline || {};
+      $('base-asof').textContent = `${base.asof || ''} · ${base.source || ''}`;
+      $('base-tbody').innerHTML = (base.holders || []).map(h => `
+        <tr class="text-right">
+          <td class="py-2 pr-3 text-left font-medium">${h.name}</td>
+          <td class="py-2 px-2.5">${h.etf_count}</td>
+          <td class="py-2 px-2.5">${fmtNum(h.shares_yi, 0)}</td>
+          <td class="py-2 px-2.5 font-semibold">${fmtNum(h.value_yi, 0)}</td>
+          <td class="py-2 pl-2.5 text-[var(--muted-foreground)]">${h.avg_pct ? fmtNum(h.avg_pct, 1) + '%' : '—'}</td>
+        </tr>
+      `).join('') + `
+        <tr class="text-right font-bold border-t-2 border-[var(--border)]">
+          <td class="py-2 pr-3 text-left">全部国家队账户合计</td>
+          <td colspan="2"></td>
+          <td class="py-2 px-2.5">${fmtNum(base.total_value_yi || 15400, 0)}</td>
+          <td></td>
+        </tr>
+      `;
+
+      drawCostChart();
+      drawCashChart();
+    }
+
+    function renderSectorEtfTab() {
+      const uni = RAW.etf_universe || { etfs: [], industries: [] };
+      const allChip = [{ industry: 'all', label: `全部赛道 (${uni.etfs.length})` }, ...uni.industries.map(x => ({
+        industry: x.industry, label: `${x.industry} (${x.num_etfs}只 · ${fmtNum(x.nt_val_yi, 0)}亿)`
+      }))];
+      $('etf-ind-chips').innerHTML = allChip.map(c => {
+        const act = state.etfIndFilter === c.industry;
+        return `<button type="button" data-eind="${c.industry}" class="eind-btn px-2.5 py-1 rounded-full border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }">${c.label}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.eind-btn').forEach(b => b.addEventListener('click', () => { state.etfIndFilter = b.dataset.eind; renderSectorEtfTab(); }));
+      document.querySelectorAll('.etf-grp-btn').forEach(b => {
+        const act = b.dataset.egrp === state.etfGrpFilter;
+        b.className = `etf-grp-btn px-2.5 py-1 rounded-md border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      let rows = uni.etfs.map(e => ({ ...e, delta_ratio: (e.nt_ratio || 0) - (e.nt_ratio_prev || 0) }));
+      if (state.etfIndFilter !== 'all') rows = rows.filter(r => r.industry === state.etfIndFilter);
+      if (state.etfGrpFilter !== 'all') rows = rows.filter(r => (r.holders || []).some(h => h.group === state.etfGrpFilter));
+      rows.sort((a, b) => (b[state.etfSortBy] || 0) - (a[state.etfSortBy] || 0));
+
+      $('etf52-tbody').innerHTML = rows.map(r => {
+        const grps = Array.from(new Set((r.holders || []).map(h => h.group))).join(' / ');
+        const isExp = state.expandedEtf === r.code;
+        const detailHtml = isExp ? `
+          <tr class="bg-[var(--secondary)]">
+            <td colspan="9" class="p-3 text-left whitespace-normal">
+              <div class="text-xs font-semibold mb-1.5">${r.name} (${r.code}) 国家队前十大持有人实名明细（报告期 ${r.report_date}）：</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                ${(r.holders || []).map(h => `
+                  <div class="rounded bg-[var(--card)] border border-[var(--border)] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="truncate"><strong>[${h.group}]</strong> ${h.name}</span>
+                    <span class="shrink-0">${fmtNum(h.sh_yi, 2)}亿份 · 占比 <strong>${fmtNum(h.ratio, 2)}%</strong> (<span class="${signCls(h.delta_ratio)}">${h.is_new ? '新进' : fmtNum(h.delta_ratio, 2, true) + '%'}</span>)</span>
+                  </div>
+                `).join('')}
+              </div>
+            </td>
+          </tr>
+        ` : '';
+        return `
+          <tr data-ecode="${r.code}" class="etf52-row cursor-pointer hover:bg-[var(--secondary)] transition-colors text-right">
+            <td class="py-2.5 pr-3 text-left sticky left-0 bg-[var(--card)]">
+              <div class="font-semibold text-[var(--foreground)]">${r.name} · ${r.code}</div>
+            </td>
+            <td class="py-2.5 px-2 text-left text-[var(--muted-foreground)]">${r.industry}</td>
+            <td class="py-2.5 px-2 font-bold">${fmtNum(r.nt_val_yi, 1)}</td>
+            <td class="py-2.5 px-2 font-semibold">${fmtNum(r.nt_ratio, 2)}%</td>
+            <td class="py-2.5 px-2 ${signCls(r.delta_ratio)}">${fmtNum(r.delta_ratio, 2, true)}%</td>
+            <td class="py-2.5 px-2">${fmtNum(r.cur_sh_yi, 2)}</td>
+            <td class="py-2.5 px-2 font-medium ${signCls(r.flow_1d_yi)}">${fmtNum(r.flow_1d_yi, 1, true)}</td>
+            <td class="py-2.5 px-2 ${signCls(r.flow_20d_yi)}">${fmtNum(r.flow_20d_yi, 1, true)}</td>
+            <td class="py-2.5 pl-2 text-left text-[var(--muted-foreground)]">${grps} ${isExp ? '▾' : '▸'}</td>
+          </tr>
+          ${detailHtml}
+        `;
+      }).join('');
+
+      document.querySelectorAll('.etf52-row').forEach(tr => tr.addEventListener('click', () => {
+        state.expandedEtf = state.expandedEtf === tr.dataset.ecode ? null : tr.dataset.ecode;
+        renderSectorEtfTab();
+      }));
+    }
+
+    function renderStocksTab() {
+      const sq = RAW.stocks_q3 || { groups: [], industries: [], stocks: [] };
+      const grpItems = [{ group: 'all', mv_yi: sq.total_mv_yi, num_stocks: sq.num_stocks }, ...sq.groups];
+      $('stk-group-cards').innerHTML = grpItems.map(g => {
+        const act = state.stkGroup === g.group;
+        return `
+          <button type="button" data-sgrp="${g.group}" class="sgrp-btn text-left rounded-xl p-2.5 border transition-colors ${
+            act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]'
+                : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]'
+          }">
+            <div class="font-semibold truncate">${g.group === 'all' ? '全部军团' : g.group}</div>
+            <div class="text-sm font-bold mt-0.5">${fmtNum(g.mv_yi, 0)}亿</div>
+            <div class="opacity-75 mt-0.5">${g.num_stocks}只个股</div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.sgrp-btn').forEach(b => b.addEventListener('click', () => { state.stkGroup = b.dataset.sgrp; state.stkPage = 1; renderStocksTab(); }));
+      document.querySelectorAll('.stk-act-btn').forEach(b => {
+        const act = b.dataset.sact === state.stkAction;
+        b.className = `stk-act-btn px-2.5 py-1 rounded-md border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      const indSel = $('stk-ind-sel');
+      if (indSel.options.length <= 1) {
+        sq.industries.forEach(ind => {
+          const opt = document.createElement('option');
+          opt.value = ind.industry;
+          opt.textContent = `${ind.industry} (${ind.num_stocks}股 · ${fmtNum(ind.mv_yi, 0)}亿)`;
+          indSel.appendChild(opt);
+        });
+      }
+      indSel.value = state.stkInd;
+
+      const q = state.stkQuery.trim().toLowerCase();
+      let filtered = sq.stocks.filter(s => {
+        if (state.stkInd !== 'all' && s[2] !== state.stkInd) return false;
+        const holders = s[7] || [];
+        if (state.stkGroup !== 'all' && !holders.some(h => h[1] === state.stkGroup)) return false;
+        if (state.stkAction !== 'all') {
+          const matchAct = state.stkGroup === 'all' ? holders.some(h => h[4] === state.stkAction) : holders.some(h => h[1] === state.stkGroup && h[4] === state.stkAction);
+          if (!matchAct) return false;
+        }
+        if (q) {
+          const inBasic = s[0].toLowerCase().includes(q) || s[1].toLowerCase().includes(q) || s[2].toLowerCase().includes(q);
+          const inHolders = holders.some(h => h[0].toLowerCase().includes(q) || h[1].toLowerCase().includes(q));
+          if (!inBasic && !inHolders) return false;
+        }
+        return true;
+      });
+
+      if (state.stkSort === 'mv') filtered.sort((a, b) => b[3] - a[3]);
+      else if (state.stkSort === 'mv_chg') filtered.sort((a, b) => (b[3] - b[4]) - (a[3] - a[4]));
+      else if (state.stkSort === 'mv_drop') filtered.sort((a, b) => (a[3] - a[4]) - (b[3] - b[4]));
+      else if (state.stkSort === 'ratio') filtered.sort((a, b) => b[5] - a[5]);
+
+      const total = filtered.length;
+      const maxPage = Math.max(1, Math.ceil(total / STK_PAGE_SIZE));
+      if (state.stkPage > maxPage) state.stkPage = maxPage;
+      const start = (state.stkPage - 1) * STK_PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + STK_PAGE_SIZE);
+
+      const filtMv = filtered.reduce((a, s) => a + s[3], 0);
+      $('stk-count-badge').textContent = `命中 ${total} 只个股 · 合计 ${fmtNum(filtMv, 1)} 亿元`;
+      $('stk-page-info').textContent = `第 ${state.stkPage} / ${maxPage} 页（共 ${total} 只）`;
+      $('btn-stk-prev').disabled = state.stkPage <= 1;
+      $('btn-stk-next').disabled = state.stkPage >= maxPage;
+
+      $('stk-tbody').innerHTML = pageItems.map(s => {
+        const [code, name, ind, mv, mvPrev, ratio, domAct, holders] = s;
+        const mvDiff = mv - mvPrev;
+        const actBadgeCls = domAct === '新进' ? 'text-[var(--error)] font-bold'
+          : domAct === '增持' ? 'text-[var(--warning)] font-semibold'
+          : domAct === '减持' ? 'text-[var(--success)] font-medium'
+          : 'text-[var(--muted-foreground)]';
+        const summaryNames = holders.slice(0, 2).map(h => h[0].replace('全国社保基金', '社保').replace('基本养老保险基金', '养老').replace('有限责任公司', '')).join('、') + (holders.length > 2 ? ` 等${holders.length}席` : '');
+        const isExp = state.expandedStk === code;
+
+        const expRow = isExp ? `
+          <tr class="bg-[var(--secondary)]">
+            <td colspan="7" class="p-3 text-left whitespace-normal">
+              <div class="text-xs font-semibold mb-1.5">${name} (${code}) 2026Q3 前十大流通股东中国家队席位明细：</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                ${holders.map(h => {
+                  const [hName, hGrp, hMv, hRatio, hAct, hDeltaWan] = h;
+                  const deltaTxt = hAct === '新进' ? '本期新进' : hAct === '不变' ? '持股不变' : `${hAct} ${fmtNum(hDeltaWan, 1, true)}万股`;
+                  return `
+                    <div class="rounded bg-[var(--card)] border border-[var(--border)] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                      <span class="truncate"><strong>[${hGrp}]</strong> ${hName}</span>
+                      <span class="shrink-0">${fmtNum(hMv, 2)}亿 (${fmtNum(hRatio, 2)}%) · <strong class="${hAct==='新进'||hAct==='增持' ? signCls(1) : hAct==='减持' ? signCls(-1) : ''}">${deltaTxt}</strong></span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </td>
+          </tr>
+        ` : '';
+
+        return `
+          <tr data-scode="${code}" class="stk-row cursor-pointer hover:bg-[var(--secondary)] transition-colors text-right">
+            <td class="py-2 pr-3 text-left sticky left-0 bg-[var(--card)]">
+              <span class="font-semibold text-[var(--foreground)]">${name}</span>
+              <span class="text-[var(--muted-foreground)] ml-1">${code}</span>
+            </td>
+            <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${ind}</td>
+            <td class="py-2 px-2 font-bold">${fmtNum(mv, 2)}</td>
+            <td class="py-2 px-2 ${signCls(mvDiff)}">${fmtNum(mvDiff, 2, true)}</td>
+            <td class="py-2 px-2">${fmtNum(ratio, 2)}%</td>
+            <td class="py-2 px-2 text-center ${actBadgeCls}">${domAct}</td>
+            <td class="py-2 pl-2 text-left text-[var(--muted-foreground)] truncate max-w-xs">${summaryNames} ${isExp ? '▾' : '▸'}</td>
+          </tr>
+          ${expRow}
+        `;
+      }).join('');
+
+      document.querySelectorAll('.stk-row').forEach(tr => tr.addEventListener('click', () => {
+        state.expandedStk = state.expandedStk === tr.dataset.scode ? null : tr.dataset.scode;
+        renderStocksTab();
+      }));
+    }
+
+    function renderFuturesTab() {
+      const fut = RAW.futures;
+      if (!fut || !fut.dates || !fut.dates.length) return;
+      $('fut-date-badge').textContent = `中金所盘后持仓截至：${fut.latest?.date || fut.dates[fut.dates.length - 1]}`;
+
+      const pal = getThemePalette();
+      const prods = fut.products || ['IH', 'IF', 'IC', 'IM'];
+      $('fut-leg-items').innerHTML = prods.map((p, idx) => `
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-3 h-0.5" style="background:${pal.seriesCols[idx]}"></span>
+          <span>${p} ${fut.names?.[p] || ''}</span>
+        </span>
+      `).join('');
+
+      let tbodyHtml = '', tot = [0, 0, 0, 0];
+      prods.forEach(p => {
+        const cs = fut.latest?.contracts?.[p] || [];
+        let sub = [0, 0, 0, 0];
+        cs.forEach(c => {
+          sub[0] += c[1]; sub[1] += c[2]; sub[2] += c[3]; sub[3] += c[4];
+          const ns = c[3] - c[1], nsChg = c[4] - c[2];
+          tbodyHtml += `
+            <tr class="text-right">
+              <td class="py-2 pr-3 text-left text-[var(--muted-foreground)]">${p}</td>
+              <td class="py-2 px-2.5 text-left font-medium">${c[0]}</td>
+              <td class="py-2 px-2.5">${c[1].toLocaleString()}</td>
+              <td class="py-2 px-2.5 ${signCls(c[2])}">${fmtNum(c[2], 0, true)}</td>
+              <td class="py-2 px-2.5">${c[3].toLocaleString()}</td>
+              <td class="py-2 px-2.5 ${signCls(c[4])}">${fmtNum(c[4], 0, true)}</td>
+              <td class="py-2 px-2.5 font-semibold">${ns.toLocaleString()}</td>
+              <td class="py-2 pl-2.5 font-semibold ${signCls(-nsChg)}">${fmtNum(nsChg, 0, true)}</td>
+            </tr>
+          `;
+        });
+        tot = tot.map((v, i) => v + sub[i]);
+        const sNs = sub[2] - sub[0], sNsChg = sub[3] - sub[1];
+        tbodyHtml += `
+          <tr class="bg-[var(--secondary)] font-semibold text-right">
+            <td class="py-2 pr-3 text-left">${p} ${fut.names?.[p] || ''}</td>
+            <td class="py-2 px-2.5 text-left">品种小计</td>
+            <td class="py-2 px-2.5">${sub[0].toLocaleString()}</td>
+            <td class="py-2 px-2.5 ${signCls(sub[1])}">${fmtNum(sub[1], 0, true)}</td>
+            <td class="py-2 px-2.5">${sub[2].toLocaleString()}</td>
+            <td class="py-2 px-2.5 ${signCls(sub[3])}">${fmtNum(sub[3], 0, true)}</td>
+            <td class="py-2 px-2.5">${sNs.toLocaleString()}</td>
+            <td class="py-2 pl-2.5 ${signCls(-sNsChg)}">${fmtNum(sNsChg, 0, true)}</td>
+          </tr>
+        `;
+      });
+      $('fut-tbody').innerHTML = tbodyHtml;
+      const totNs = tot[2] - tot[0], totNsChg = tot[3] - tot[1];
+      $('fut-tfoot').innerHTML = `
+        <tr class="text-right">
+          <td colspan="2" class="py-2.5 pr-3 text-left">四大期指品种合计（${fut.member}席位）</td>
+          <td class="py-2.5 px-2.5">${tot[0].toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 ${signCls(tot[1])}">${fmtNum(tot[1], 0, true)}</td>
+          <td class="py-2.5 px-2.5">${tot[2].toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 ${signCls(tot[3])}">${fmtNum(tot[3], 0, true)}</td>
+          <td class="py-2.5 px-2.5">${totNs.toLocaleString()}</td>
+          <td class="py-2.5 pl-2.5 ${signCls(-totNsChg)}">${fmtNum(totNsChg, 0, true)}</td>
+        </tr>
+      `;
+      drawFuturesChart();
+    }
+
+    function setupCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, rect.width), h = Math.max(180, rect.height);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawOverviewChart() {
+      const canvas = $('canvas-overview');
+      if (!canvas || state.activeTab !== 'overview') return;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pal = getThemePalette();
+      const { N, dates, totShares, dailyNetFlow } = model;
+      const sIdx = getRangeStartIdx(state.ovRange), len = N - sIdx;
+      const shArr = state.ovShareKey === 'all6' ? totShares : RAW.etf_shares[state.ovShareKey];
+      const idxArr = RAW.indices[state.ovIdxKey];
+
+      let shMin = Infinity, shMax = -Infinity, idxMin = Infinity, idxMax = -Infinity, maxAbsD = 0.01;
+      for (let i = sIdx; i < N; i++) {
+        if (shArr[i] < shMin) shMin = shArr[i];
+        if (shArr[i] > shMax) shMax = shArr[i];
+        if (idxArr[i] != null) { if (idxArr[i] < idxMin) idxMin = idxArr[i]; if (idxArr[i] > idxMax) idxMax = idxArr[i]; }
+        const d = i > 0 ? Math.abs(shArr[i] - shArr[i - 1]) : 0;
+        if (d > maxAbsD) maxAbsD = d;
+      }
+      const shPad = (shMax - shMin || 10) * 0.08; shMin = Math.max(0, shMin - shPad); shMax += shPad;
+      const idxPad = (idxMax - idxMin || 10) * 0.08; idxMin -= idxPad; idxMax += idxPad;
+
+      const padL = 48, padR = 50, padT = 12, padB = 24;
+      const mainH = Math.round((h - padT - padB) * 0.76);
+      const barTop = padT + mainH + 12, barH = h - padB - barTop, plotW = w - padL - padR;
+      const xOf = i => padL + ((i - sIdx) / Math.max(1, len - 1)) * plotW;
+      const ySh = v => padT + (1 - (v - shMin) / (shMax - shMin)) * mainH;
+      const yIdx = v => padT + (1 - (v - idxMin) / (idxMax - idxMin)) * mainH;
+
+      ctx.font = '12px system-ui, -apple-system, sans-serif';
+      for (let t = 0; t < 4; t++) {
+        const r = t / 3, y = padT + r * mainH;
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textBaseline = 'middle';
+        ctx.textAlign = 'right'; ctx.fillText(Math.round(shMax - r * (shMax - shMin)).toString(), padL - 6, y);
+        ctx.textAlign = 'left'; ctx.fillText(Math.round(idxMax - r * (idxMax - idxMin)).toString(), w - padR + 6, y);
+      }
+
+      ctx.save(); ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), ySh(shArr[i])); else ctx.lineTo(xOf(i), ySh(shArr[i])); }
+      ctx.lineTo(xOf(N - 1), padT + mainH); ctx.lineTo(xOf(sIdx), padT + mainH); ctx.closePath();
+      ctx.fillStyle = pal.fg; ctx.globalAlpha = pal.isLight ? 0.08 : 0.12; ctx.fill(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.primary; ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]); ctx.beginPath();
+      let st = false;
+      for (let i = sIdx; i < N; i++) {
+        if (idxArr[i] == null) continue;
+        if (!st) { ctx.moveTo(xOf(i), yIdx(idxArr[i])); st = true; } else ctx.lineTo(xOf(i), yIdx(idxArr[i]));
+      }
+      ctx.stroke(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.fg; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), ySh(shArr[i])); else ctx.lineTo(xOf(i), ySh(shArr[i])); }
+      ctx.stroke(); ctx.restore();
+
+      const zeroY = barTop + barH * 0.55;
+      ctx.save(); ctx.strokeStyle = pal.border; ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(w - padR, zeroY); ctx.stroke(); ctx.restore();
+      const bw = Math.max(1, Math.min(6, (plotW / len) * 0.72));
+      for (let i = sIdx; i < N; i++) {
+        const d = i > 0 ? shArr[i] - shArr[i - 1] : 0;
+        if (Math.abs(d) < 0.001) continue;
+        const bh = (Math.abs(d) / maxAbsD) * (barH * 0.44);
+        ctx.fillStyle = d >= 0 ? pal.upCol : pal.downCol;
+        ctx.fillRect(xOf(i) - bw / 2, d >= 0 ? zeroY - bh : zeroY, bw, bh);
+      }
+
+      ctx.fillStyle = pal.muted; ctx.textBaseline = 'top';
+      const xTicks = w < 440 ? 3 : 5;
+      for (let k = 0; k < xTicks; k++) {
+        const idx = sIdx + Math.round((k / (xTicks - 1)) * (len - 1));
+        ctx.textAlign = k === 0 ? 'left' : k === xTicks - 1 ? 'right' : 'center';
+        ctx.fillText(dates[idx].slice(2), xOf(idx), h - padB + 6);
+      }
+
+      const hi = state.ovHoverIdx;
+      if (hi !== null && hi >= sIdx && hi < N) {
+        const hx = xOf(hi);
+        ctx.save(); ctx.strokeStyle = pal.muted; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, barTop + barH); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(hx, ySh(shArr[hi]), 4, 0, Math.PI * 2); ctx.fill();
+        const dSh = hi > 0 ? shArr[hi] - shArr[hi - 1] : 0;
+        const dFlow = state.ovShareKey === 'all6' ? dailyNetFlow[hi] : (hi > 0 ? dSh * RAW.etf_prices[state.ovShareKey][hi] : 0);
+        $('ov-hover-text').innerHTML =
+          `<span class="text-[var(--foreground)] font-semibold">${dates[hi]}</span> · 份额 <span class="text-[var(--foreground)] font-semibold">${fmtNum(shArr[hi], 2)}亿</span> ` +
+          `(<span class="${signCls(dSh)}">${fmtNum(dSh, 2, true)}亿份 / ${fmtNum(dFlow, 1, true)}亿元</span>) · ` +
+          `指数 <span class="text-[var(--primary)] font-semibold">${idxArr[hi] != null ? fmtNum(idxArr[hi], 1) : '—'}</span>`;
+      } else {
+        $('ov-hover-text').textContent = '移动光标或按住图表查看每日数值';
+      }
+    }
+
+    function drawCostChart() {
+      const canvas = $('canvas-cost');
+      if (!canvas || state.activeTab !== 'broad') return;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pal = getThemePalette();
+      const c = state.costEtfCode, pxArr = RAW.etf_prices[c], cArr = model.costLineSeries[c];
+      const sIdx = model.idx0, N = model.N, len = N - sIdx;
+
+      let vMin = Infinity, vMax = -Infinity;
+      for (let i = sIdx; i < N; i++) {
+        if (pxArr[i] < vMin) vMin = pxArr[i];
+        if (pxArr[i] > vMax) vMax = pxArr[i];
+        if (cArr[i] !== null) { if (cArr[i] < vMin) vMin = cArr[i]; if (cArr[i] > vMax) vMax = cArr[i]; }
+      }
+      const pad = (vMax - vMin || 0.5) * 0.09; vMin -= pad; vMax += pad;
+      const padL = 44, padR = 14, padT = 10, padB = 22, plotW = w - padL - padR, plotH = h - padT - padB;
+      const xOf = i => padL + ((i - sIdx) / Math.max(1, len - 1)) * plotW;
+      const yOf = v => padT + (1 - (v - vMin) / (vMax - vMin)) * plotH;
+
+      ctx.font = '12px system-ui, -apple-system, sans-serif';
+      for (let t = 0; t < 4; t++) {
+        const val = vMax - (t / 3) * (vMax - vMin), y = yOf(val);
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(2), padL - 5, y);
+      }
+
+      ctx.save(); ctx.strokeStyle = pal.fg; ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), yOf(pxArr[i])); else ctx.lineTo(xOf(i), yOf(pxArr[i])); }
+      ctx.stroke(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.warnCol; ctx.lineWidth = 2.1; ctx.setLineDash([5, 3]); ctx.beginPath();
+      let st = false;
+      for (let i = sIdx; i < N; i++) {
+        if (cArr[i] === null) { st = false; continue; }
+        if (!st) { ctx.moveTo(xOf(i), yOf(cArr[i])); st = true; } else ctx.lineTo(xOf(i), yOf(cArr[i]));
+      }
+      ctx.stroke(); ctx.restore();
+
+      ctx.fillStyle = pal.muted; ctx.textBaseline = 'top';
+      for (let k = 0; k < 4; k++) {
+        const idx = sIdx + Math.round((k / 3) * (len - 1));
+        ctx.textAlign = k === 0 ? 'left' : k === 3 ? 'right' : 'center';
+        ctx.fillText(model.dates[idx].slice(2), xOf(idx), h - padB + 5);
+      }
+
+      const hi = state.costHoverIdx;
+      if (hi !== null && hi >= sIdx && hi < N) {
+        const hx = xOf(hi);
+        ctx.save(); ctx.strokeStyle = pal.muted; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke(); ctx.restore();
+        const p = pxArr[hi], cv = cArr[hi], diffPct = cv ? (p / cv - 1) * 100 : null;
+        $('cost-hover-text').innerHTML = `${model.dates[hi]} · 市价 <strong>${fmtNum(p, 3)}</strong> vs 成本 <strong class="text-[var(--warning)]">${cv ? fmtNum(cv, 3) : '—'}</strong>` + (diffPct !== null ? ` (<span class="${signCls(diffPct)}">${fmtNum(diffPct, 1, true)}%</span>)` : '');
+      }
+    }
+
+    function drawCashChart() {
+      const canvas = $('canvas-cash');
+      if (!canvas || state.activeTab !== 'broad') return;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pal = getThemePalette();
+      const sIdx = model.idx0, N = model.N, len = N - sIdx;
+      let cMin = 0, cMax = 100;
+      for (let i = sIdx; i < N; i++) {
+        if (model.cumCashSeries[i] < cMin) cMin = model.cumCashSeries[i];
+        if (model.peakCashSeries[i] > cMax) cMax = model.peakCashSeries[i];
+      }
+      cMax *= 1.08; cMin = Math.min(0, cMin * 1.1);
+      const padL = 46, padR = 14, padT = 10, padB = 22, plotW = w - padL - padR, plotH = h - padT - padB;
+      const xOf = i => padL + ((i - sIdx) / Math.max(1, len - 1)) * plotW;
+      const yOf = v => padT + (1 - (v - cMin) / (cMax - cMin)) * plotH;
+
+      ctx.font = '12px system-ui, -apple-system, sans-serif';
+      for (let t = 0; t < 4; t++) {
+        const val = cMax - (t / 3) * (cMax - cMin), y = yOf(val);
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(val).toString(), padL - 5, y);
+      }
+
+      ctx.save(); ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), yOf(model.peakCashSeries[i])); else ctx.lineTo(xOf(i), yOf(model.peakCashSeries[i])); }
+      for (let i = N - 1; i >= sIdx; i--) ctx.lineTo(xOf(i), yOf(model.cumCashSeries[i]));
+      ctx.closePath(); ctx.fillStyle = pal.warnCol; ctx.globalAlpha = 0.16; ctx.fill(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.warnCol; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), yOf(model.peakCashSeries[i])); else ctx.lineTo(xOf(i), yOf(model.peakCashSeries[i])); }
+      ctx.stroke(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.primary; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = sIdx; i < N; i++) { if (i === sIdx) ctx.moveTo(xOf(i), yOf(model.cumCashSeries[i])); else ctx.lineTo(xOf(i), yOf(model.cumCashSeries[i])); }
+      ctx.stroke(); ctx.restore();
+
+      ctx.fillStyle = pal.muted; ctx.textBaseline = 'top';
+      for (let k = 0; k < 4; k++) {
+        const idx = sIdx + Math.round((k / 3) * (len - 1));
+        ctx.textAlign = k === 0 ? 'left' : k === 3 ? 'right' : 'center';
+        ctx.fillText(model.dates[idx].slice(2), xOf(idx), h - padB + 5);
+      }
+
+      const hi = state.cashHoverIdx !== null ? state.cashHoverIdx : (N - 1);
+      $('cash-chart-hover').innerHTML = `${model.dates[hi]}：峰值 <strong>${fmtNum(model.peakCashSeries[hi], 0)}亿</strong> − 净占用 <strong>${fmtNum(model.cumCashSeries[hi], 0)}亿</strong> = 剩余 <strong class="text-[var(--warning)]">≥${fmtNum(model.cashReserveSeries[hi], 0)}亿</strong>`;
+    }
+
+    function drawFuturesChart() {
+      const canvas = $('canvas-futures');
+      if (!canvas || state.activeTab !== 'futures') return;
+      const fut = RAW.futures;
+      if (!fut || !fut.dates || !fut.dates.length) return;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pal = getThemePalette();
+
+      const fDates = fut.dates, len = fDates.length;
+      const prods = fut.products || ['IH', 'IF', 'IC', 'IM'];
+      let vMin = Infinity, vMax = -Infinity;
+      prods.forEach(p => {
+        (fut.net_short[p] || []).forEach(v => {
+          if (v != null) { if (v < vMin) vMin = v; if (v > vMax) vMax = v; }
+        });
+      });
+      const pad = (vMax - vMin || 1000) * 0.08; vMin -= pad; vMax += pad;
+
+      const padL = 52, padR = 16, padT = 12, padB = 24, plotW = w - padL - padR, plotH = h - padT - padB;
+      const xOf = i => padL + (i / Math.max(1, len - 1)) * plotW;
+      const yOf = v => padT + (1 - (v - vMin) / (vMax - vMin)) * plotH;
+
+      ctx.font = '12px system-ui, -apple-system, sans-serif';
+      for (let t = 0; t < 4; t++) {
+        const val = vMax - (t / 3) * (vMax - vMin), y = yOf(val);
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(val).toLocaleString(), padL - 6, y);
+      }
+
+      prods.forEach((p, idx) => {
+        const arr = fut.net_short[p] || [];
+        ctx.save();
+        ctx.strokeStyle = pal.seriesCols[idx];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let st = false;
+        for (let i = 0; i < len; i++) {
+          if (arr[i] == null) continue;
+          if (!st) { ctx.moveTo(xOf(i), yOf(arr[i])); st = true; } else ctx.lineTo(xOf(i), yOf(arr[i]));
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = pal.muted; ctx.textBaseline = 'top';
+      const xTicks = w < 440 ? 3 : 5;
+      for (let k = 0; k < xTicks; k++) {
+        const idx = Math.round((k / (xTicks - 1)) * (len - 1));
+        ctx.textAlign = k === 0 ? 'left' : k === xTicks - 1 ? 'right' : 'center';
+        ctx.fillText(fDates[idx].slice(2), xOf(idx), h - padB + 6);
+      }
+
+      const hi = state.futHoverIdx;
+      if (hi !== null && hi >= 0 && hi < len) {
+        const hx = xOf(hi);
+        ctx.save(); ctx.strokeStyle = pal.muted; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke(); ctx.restore();
+        const txt = prods.map(p => `${p} ${(fut.net_short[p]?.[hi] || 0).toLocaleString()}手`).join(' · ');
+        $('fut-hover-text').innerHTML = `<strong class="text-[var(--foreground)]">${fDates[hi]} 净空单</strong>：${txt}`;
+      } else {
+        $('fut-hover-text').textContent = '移动光标查看每日四品种净空头手数';
+      }
+    }
+
+    function syncUI() {
+      renderHeaderAndStrip();
+      ['overview', 'radar', 'broad', 'sector_etf', 'stocks', 'futures', 'methodology'].forEach(t => {
+        $(`panel-${t}`)?.classList.toggle('hidden', state.activeTab !== t);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const act = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('bg-[var(--foreground)]', act);
+        btn.classList.toggle('text-[var(--background)]', act);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !act);
+      });
+
+      if (state.activeTab === 'overview') renderOverviewTab();
+      else if (state.activeTab === 'radar') renderRadarTab();
+      else if (state.activeTab === 'broad') renderBroadTab();
+      else if (state.activeTab === 'sector_etf') renderSectorEtfTab();
+      else if (state.activeTab === 'stocks') renderStocksTab();
+      else if (state.activeTab === 'futures') renderFuturesTab();
+    }
+
+    function bindScrub(id, padL, padR, cb) {
+      const c = $(id);
+      if (!c) return;
+      const calc = cx => {
+        const r = c.getBoundingClientRect();
+        return Math.max(0, Math.min(1, (cx - r.left - padL) / Math.max(1, r.width - padL - padR)));
+      };
+      c.addEventListener('mousemove', e => cb(calc(e.clientX)));
+      c.addEventListener('mouseleave', () => cb(null));
+      c.addEventListener('touchstart', e => { if (e.touches.length) cb(calc(e.touches[0].clientX)); }, { passive: true });
+      c.addEventListener('touchmove', e => { if (e.touches.length) cb(calc(e.touches[0].clientX)); }, { passive: true });
+      c.addEventListener('touchend', () => cb(null), { passive: true });
+    }
+
+    function init() {
+      buildCoreModel();
+      const shareItems = [{ key: 'all6', label: '6只合计' }, ...RAW.etf_meta.map(m => ({ key: m.code, label: m.label }))];
+      $('ov-share-pills').innerHTML = shareItems.map(it => `<button type="button" data-shkey="${it.key}" class="ov-sh-pill">${it.label}</button>`).join('');
+      $('ov-idx-pills').innerHTML = RAW.idx_meta.map(m => `<button type="button" data-idxkey="${m.key}" class="ov-idx-pill">${m.label}</button>`).join('');
+      $('cost-etf-pills').innerHTML = RAW.etf_meta.map(m => `<button type="button" data-costcode="${m.code}" class="cost-etf-pill">${m.label}</button>`).join('');
+
+      document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; syncUI(); }));
+      document.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.gotoTab; syncUI(); }));
+
+      $('btn-color-mode').addEventListener('click', () => {
+        state.redUp = !state.redUp;
+        $('btn-color-mode').textContent = state.redUp ? '红涨绿跌' : '绿涨红跌';
+        syncUI();
+      });
+      $('btn-standalone-theme')?.addEventListener('click', () => { standaloneDark = !standaloneDark; injectStandaloneTokens(); syncUI(); });
+      $('btn-auto-poll').addEventListener('click', () => {
+        state.autoPoll = !state.autoPoll;
+        $('poll-countdown').textContent = state.autoPoll ? `${state.countdown}s` : '已暂停';
+      });
+      $('btn-refresh-now').addEventListener('click', async () => {
+        const b = $('btn-refresh-now');
+        b.textContent = '刷新中…';
+        await pollAllRealtimeQuotes();
+        state.countdown = POLL_SEC;
+        syncUI();
+        b.textContent = '刷新盘口';
+      });
+      $('btn-pnl-toggle').addEventListener('click', () => { state.pnlRealtime = !state.pnlRealtime; renderOverviewTab(); });
+
+      document.querySelectorAll('.ov-range-btn').forEach(b => b.addEventListener('click', () => { state.ovRange = b.dataset.range; state.ovHoverIdx = null; renderOverviewTab(); }));
+      $('ov-share-pills').addEventListener('click', e => { const b = e.target.closest('.ov-sh-pill'); if (b) { state.ovShareKey = b.dataset.shkey; renderOverviewTab(); } });
+      $('ov-idx-pills').addEventListener('click', e => { const b = e.target.closest('.ov-idx-pill'); if (b) { state.ovIdxKey = b.dataset.idxkey; renderOverviewTab(); } });
+
+      document.querySelectorAll('.radar-scope-btn').forEach(b => b.addEventListener('click', () => { state.radarScope = b.dataset.rscope; renderRadarTab(); }));
+      $('radar-search').addEventListener('input', e => { state.radarQuery = e.target.value; renderRadarTab(); });
+
+      $('cost-etf-pills').addEventListener('click', e => { const b = e.target.closest('.cost-etf-pill'); if (b) { state.costEtfCode = b.dataset.costcode; state.costHoverIdx = null; renderBroadTab(); } });
+
+      document.querySelectorAll('.etf-grp-btn').forEach(b => b.addEventListener('click', () => { state.etfGrpFilter = b.dataset.egrp; renderSectorEtfTab(); }));
+      $('etf-sort-sel').addEventListener('change', e => { state.etfSortBy = e.target.value; renderSectorEtfTab(); });
+
+      document.querySelectorAll('.stk-act-btn').forEach(b => b.addEventListener('click', () => { state.stkAction = b.dataset.sact; state.stkPage = 1; renderStocksTab(); }));
+      $('stk-ind-sel').addEventListener('change', e => { state.stkInd = e.target.value; state.stkPage = 1; renderStocksTab(); });
+      $('stk-sort-sel').addEventListener('change', e => { state.stkSort = e.target.value; state.stkPage = 1; renderStocksTab(); });
+      $('stk-search').addEventListener('input', e => { state.stkQuery = e.target.value; state.stkPage = 1; renderStocksTab(); });
+      $('btn-stk-prev').addEventListener('click', () => { if (state.stkPage > 1) { state.stkPage--; renderStocksTab(); } });
+      $('btn-stk-next').addEventListener('click', () => { state.stkPage++; renderStocksTab(); });
+
+      bindScrub('canvas-overview', 48, 50, rel => {
+        const s = getRangeStartIdx(state.ovRange);
+        state.ovHoverIdx = rel === null ? null : Math.min(model.N - 1, Math.max(s, s + Math.round(rel * (model.N - 1 - s))));
+        drawOverviewChart();
+      });
+      bindScrub('canvas-cost', 44, 14, rel => {
+        const s = model.idx0;
+        state.costHoverIdx = rel === null ? null : Math.min(model.N - 1, Math.max(s, s + Math.round(rel * (model.N - 1 - s))));
+        drawCostChart();
+      });
+      bindScrub('canvas-cash', 46, 14, rel => {
+        const s = model.idx0;
+        state.cashHoverIdx = rel === null ? null : Math.min(model.N - 1, Math.max(s, s + Math.round(rel * (model.N - 1 - s))));
+        drawCashChart();
+      });
+      bindScrub('canvas-futures', 52, 16, rel => {
+        const fLen = RAW.futures?.dates?.length || 0;
+        state.futHoverIdx = rel === null || !fLen ? null : Math.min(fLen - 1, Math.max(0, Math.round(rel * (fLen - 1))));
+        drawFuturesChart();
+      });
+
+      syncUI();
+      pollAllRealtimeQuotes().then(() => syncUI());
+
+      setInterval(async () => {
+        if (!state.autoPoll || state.sandboxBlocked) return;
+        state.countdown -= 1;
+        if (state.countdown <= 0) {
+          state.countdown = POLL_SEC;
+          await pollAllRealtimeQuotes();
+          syncUI();
+        }
+        $('poll-countdown').textContent = `${state.countdown}s`;
+      }, 1000);
+
+      window.addEventListener('themechange', () => syncUI());
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          if (state.activeTab === 'overview') drawOverviewChart();
+          else if (state.activeTab === 'broad') { drawCostChart(); drawCashChart(); }
+          else if (state.activeTab === 'futures') drawFuturesChart();
+        });
+        ['canvas-overview', 'canvas-cost', 'canvas-cash', 'canvas-futures'].forEach(id => {
+          const el = $(id); if (el && el.parentElement) ro.observe(el.parentElement);
+        });
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

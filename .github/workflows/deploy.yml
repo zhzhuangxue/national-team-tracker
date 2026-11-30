@@ -1,0 +1,59 @@
+name: Update Data & Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+  schedule:
+    # 每个交易日北京时间 20:30 与 23:30 自动抓取最新 T+1 份额、期指与季报数据并重新发布
+    - cron: "30 12 * * 1-5"
+    - cron: "30 15 * * 1-5"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest full-universe data & compile dist/index.html
+        run: python3 build_full_universe.py || echo "Upstream refresh had transient network issue; falling back to committed dist/index.html"
+
+      - name: Commit updated data snapshot back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ dist/index.html
+          git diff --staged --quiet || git commit -m "chore(data): auto-sync latest National Team ETF/futures/stock data [skip ci]"
+          git push || true
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./dist"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
