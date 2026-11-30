@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -21,9 +19,6 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,26 +29,22 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch latest full-universe data & compile dist/index.html
-        run: python3 build_full_universe.py || echo "Upstream refresh had transient network issue; falling back to committed dist/index.html"
+        run: |
+          python3 build_full_universe.py || echo "Upstream refresh had transient network issue; falling back to committed dist/index.html"
+          touch dist/.nojekyll
 
-      - name: Commit updated data snapshot back to repository
+      - name: Commit updated data snapshot back to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ dist/index.html
           git diff --staged --quiet || git commit -m "chore(data): auto-sync latest National Team ETF/futures/stock data [skip ci]"
-          git push || true
+          git push origin HEAD:main || true
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Deploy dist/ to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          enablement: true
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "./dist"
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          enable_jekyll: false
+          force_orphan: true
