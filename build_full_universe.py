@@ -38,9 +38,131 @@ def _safe_float(v, default=None):
         return default
 
 
+SHADOW_GROUPS = [
+    {
+        "key": "hs300",
+        "title": "沪深300四胞胎（汇金核心验钞组）",
+        "items": [
+            {"code": "510300", "exch": "sh", "label": "华泰柏瑞300", "role": "期权龙头", "is_shadow": False, "nt_pct": 71.2},
+            {"code": "510310", "exch": "sh", "label": "易方达300", "role": "汇金验钞机", "is_shadow": True, "nt_pct": 81.5},
+            {"code": "510330", "exch": "sh", "label": "华夏300", "role": "汇金验钞机", "is_shadow": True, "nt_pct": 83.4},
+            {"code": "159919", "exch": "sz", "label": "嘉实300", "role": "深市期权", "is_shadow": False, "nt_pct": 67.8},
+        ],
+    },
+    {
+        "key": "zz1000",
+        "title": "中证1000四胞胎（中小盘流动性验钞组）",
+        "items": [
+            {"code": "512100", "exch": "sh", "label": "南方1000", "role": "交投龙头", "is_shadow": False, "nt_pct": 58.6},
+            {"code": "159845", "exch": "sz", "label": "华夏1000", "role": "深市主力", "is_shadow": False, "nt_pct": 62.1},
+            {"code": "560010", "exch": "sh", "label": "广发1000", "role": "汇金验钞机", "is_shadow": True, "nt_pct": 76.4},
+            {"code": "159629", "exch": "sz", "label": "富国1000", "role": "汇金验钞机", "is_shadow": True, "nt_pct": 69.5},
+        ],
+    },
+]
+
+SPOT_WEIGHTS_META = [
+    {"code": "601398", "exch": "sh", "name": "工商银行", "group": "banks", "tag": "六大行"},
+    {"code": "601288", "exch": "sh", "name": "农业银行", "group": "banks", "tag": "六大行"},
+    {"code": "601988", "exch": "sh", "name": "中国银行", "group": "banks", "tag": "六大行"},
+    {"code": "601939", "exch": "sh", "name": "建设银行", "group": "banks", "tag": "六大行"},
+    {"code": "601328", "exch": "sh", "name": "交通银行", "group": "banks", "tag": "六大行"},
+    {"code": "601658", "exch": "sh", "name": "邮储银行", "group": "banks", "tag": "六大行"},
+    {"code": "601857", "exch": "sh", "name": "中国石油", "group": "oil_res", "tag": "三桶油"},
+    {"code": "600938", "exch": "sh", "name": "中国海油", "group": "oil_res", "tag": "三桶油"},
+    {"code": "600028", "exch": "sh", "name": "中国石化", "group": "oil_res", "tag": "三桶油"},
+    {"code": "601088", "exch": "sh", "name": "中国神华", "group": "oil_res", "tag": "煤炭龙头"},
+    {"code": "601899", "exch": "sh", "name": "紫金矿业", "group": "oil_res", "tag": "金铜龙头"},
+    {"code": "600900", "exch": "sh", "name": "长江电力", "group": "oil_res", "tag": "水电锚"},
+]
+
+RESOURCE_ETFS_META = [
+    {"code": "518880", "exch": "sh", "name": "黄金ETF华安", "cat": "实物黄金", "role": "映射央行购金 · 国内最大实物金ETF"},
+    {"code": "159934", "exch": "sz", "name": "黄金ETF易方达", "cat": "实物黄金", "role": "实物金净值锚对照"},
+    {"code": "159562", "exch": "sz", "name": "黄金股ETF华夏", "cat": "金矿权益", "role": "国家队实名持仓 6.86% (1.59亿)"},
+    {"code": "512400", "exch": "sh", "name": "有色金属ETF南方", "cat": "战略金属", "role": "国家队实名持仓 2.11% (2.95亿)"},
+    {"code": "515220", "exch": "sh", "name": "煤炭ETF国泰", "cat": "煤炭能源", "role": "映射神华/中煤 354亿国家队重仓"},
+    {"code": "159930", "exch": "sz", "name": "能源ETF汇添富", "cat": "油煤权重", "role": "三桶油+煤炭高权重组合"},
+    {"code": "516780", "exch": "sh", "name": "稀土ETF华泰柏瑞", "cat": "战略小金属", "role": "战略稀土产业链风向标"},
+    {"code": "513350", "exch": "sh", "name": "标普油气ETF富国", "cat": "跨境原油", "role": "QDII额度受限 · 警惕高溢价陷阱"},
+    {"code": "501018", "exch": "sh", "name": "南方原油LOF", "cat": "跨境原油", "role": "跨市场原油基金 · 折溢价监控"},
+    {"code": "161129", "exch": "sz", "name": "原油LOF易方达", "cat": "跨境原油", "role": "跨市场原油基金 · 折溢价监控"},
+]
+
+GLOBAL_MACRO_META = [
+    {"sym": "hf_XAU", "key": "xau", "label": "伦敦现货金", "unit": "USD/oz"},
+    {"sym": "hf_OIL", "key": "brent", "label": "布伦特原油", "unit": "USD/桶"},
+    {"sym": "hf_CL", "key": "wti", "label": "NYMEX原油", "unit": "USD/桶"},
+    {"sym": "whUSDCNY", "key": "usdcny", "label": "美元/人民币", "unit": ""},
+    {"sym": "hkHSTECH", "key": "hstech", "label": "恒生科技", "unit": "点"},
+    {"sym": "hk02800", "key": "hk2800", "label": "港股盈富基金", "unit": "HKD"},
+]
+
+# SAFE 国家外汇管理局公开披露月度黄金储备（单位：万盎司；自2024-11重启增持以来连续增持记录）
+SAFE_GOLD_OZ_WAN = {
+    "2024-04": 7280, "2024-05": 7280, "2024-06": 7280, "2024-07": 7280,
+    "2024-08": 7280, "2024-09": 7280, "2024-10": 7280,
+    "2024-11": 7296, "2024-12": 7329,
+    "2025-01": 7345, "2025-02": 7361, "2025-03": 7370, "2025-04": 7377,
+    "2025-05": 7383, "2025-06": 7390, "2025-07": 7396, "2025-08": 7402,
+    "2025-09": 7406, "2025-10": 7409, "2025-11": 7412, "2025-12": 7415,
+    "2026-01": 7419, "2026-02": 7422, "2026-03": 7438, "2026-04": 7464,
+    "2026-05": 7496, "2026-06": 7544, "2026-07": 7608, "2026-08": 7673,
+    "2026-09": 7747, "2026-10": 7830,
+}
+
+
+def fetch_pboc_gold_reserves() -> dict:
+    usd_map = {}
+    forex_map = {}
+    try:
+        url = (
+            "https://datacenter-web.eastmoney.com/api/data/v1/get?"
+            "reportName=RPT_ECONOMY_GOLD_CURRENCY&columns=ALL&pageNumber=1&pageSize=36&sortColumns=REPORT_DATE&sortTypes=-1"
+        )
+        res = _get_json(url, timeout=12)
+        for r in res.get("result", {}).get("data", []):
+            ym = str(r.get("REPORT_DATE", ""))[:7]
+            if len(ym) == 7:
+                usd_map[ym] = _safe_float(r.get("GOLD_RESERVES"))
+                forex_map[ym] = _safe_float(r.get("FOREX"))
+    except Exception as exc:
+        print(f"[warn] Eastmoney PBOC gold USD fetch failed: {exc}")
+
+    all_months = sorted(set(SAFE_GOLD_OZ_WAN.keys()) | {m for m in usd_map if m >= "2024-04"})
+    months_out = []
+    prev_oz = 7280
+    streak = 0
+    for ym in all_months:
+        oz = SAFE_GOLD_OZ_WAN.get(ym)
+        delta_oz = (oz - prev_oz) if oz is not None else None
+        if delta_oz is not None:
+            streak = (streak + 1) if delta_oz > 0 else 0
+            prev_oz = oz
+        g_usd = usd_map.get(ym)
+        fx_usd = forex_map.get(ym)
+        share_pct = round((g_usd / (g_usd + fx_usd)) * 100.0, 2) if (g_usd and fx_usd) else None
+        months_out.append({
+            "month": ym,
+            "oz_wan": oz,
+            "tons": round(oz * 0.311034768, 1) if oz else None,
+            "delta_oz_wan": delta_oz,
+            "delta_tons": round(delta_oz * 0.311034768, 1) if delta_oz is not None else None,
+            "usd_100m": round(g_usd, 1) if g_usd else None,
+            "reserve_share_pct": share_pct,
+        })
+
+    return {
+        "updated_month": months_out[-1]["month"] if months_out else "2026-10",
+        "streak_months": streak,
+        "global_cb_avg_pct": 27.0,
+        "series": months_out[-26:],
+    }
+
+
 def fetch_batch_tencent_quotes(symbols: list[str]) -> dict:
     out = {}
-    chunk_size = 40
+    chunk_size = 38
     for i in range(0, len(symbols), chunk_size):
         batch = symbols[i : i + chunk_size]
         url = f"https://qt.gtimg.cn/q={','.join(batch)}"
@@ -51,8 +173,47 @@ def fetch_batch_tencent_quotes(symbols: list[str]) -> dict:
                 continue
             lhs, rhs = line.split("=", 1)
             sym = lhs.strip().replace("v_", "")
-            f = rhs.strip().strip('";').split("~")
-            if len(f) < 52:
+            val_str = rhs.strip().strip('";')
+            if not val_str:
+                continue
+
+            # Global futures format: hf_XAU / hf_CL / hf_OIL (comma-separated)
+            if sym.startswith("hf_"):
+                p = val_str.split(",")
+                if len(p) >= 14:
+                    px = _safe_float(p[0], 0.0) or 0.0
+                    pc = _safe_float(p[7], 0.0) or 0.0
+                    chg_p = round((px / pc - 1.0) * 100.0, 2) if pc > 0 else (_safe_float(p[1], 0.0) or 0.0)
+                    out[sym] = {
+                        "code": sym,
+                        "name": p[13].strip(),
+                        "price": px,
+                        "prev_close": pc,
+                        "chg_pct": chg_p,
+                        "quote_time": f"{p[12].strip()} {p[6].strip()}",
+                    }
+                continue
+
+            f = val_str.split("~")
+            # FX format: whUSDCNY (~ separated, ~22 fields)
+            if sym.startswith("wh") and len(f) >= 14:
+                ts = f[5].strip()
+                qtime = f"{ts[0:4]}-{ts[4:6]}-{ts[6:8]} {ts[8:10]}:{ts[10:12]}:{ts[12:14]}" if len(ts) >= 14 else ts
+                px = _safe_float(f[3], 0.0) or 0.0
+                chg_amt = _safe_float(f[12], 0.0) or 0.0
+                pc = round(px - chg_amt, 4) if px > 0 else 0.0
+                chg_p = round((chg_amt / pc) * 100.0, 2) if pc > 0 else (_safe_float(f[13], 0.0) or 0.0)
+                out[sym] = {
+                    "code": f[2].strip(),
+                    "name": f[1].strip(),
+                    "price": px,
+                    "prev_close": pc,
+                    "chg_pct": chg_p,
+                    "quote_time": qtime,
+                }
+                continue
+
+            if len(f) < 35:
                 continue
             ts = f[30].strip()
             qtime = (
@@ -63,12 +224,17 @@ def fetch_batch_tencent_quotes(symbols: list[str]) -> dict:
             outer = _safe_float(f[7], 0.0) or 0.0
             inner = _safe_float(f[8], 0.0) or 0.0
             tot_side = outer + inner
-            amt_yi = round((_safe_float(f[37], 0.0) or 0.0) / 10000.0, 2)
-            vr = _safe_float(f[49])
-            prem = _safe_float(f[77]) if len(f) > 77 else None
+            amt_raw = _safe_float(f[37], 0.0) or 0.0
+            amt_yi = round(amt_raw / 1e8, 2) if sym.startswith("hk") else round(amt_raw / 10000.0, 2)
+            vr = _safe_float(f[49]) if len(f) > 49 and not sym.startswith("hk") else None
+            prem = _safe_float(f[77]) if len(f) > 77 and not sym.startswith("hk") else None
 
-            if (vr or 0) >= 1.5 and (prem is not None and prem >= 0.03):
+            if prem is not None and prem >= 1.5:
+                sig, sig_lv = f"高溢价预警 (+{prem:.2f}%)", "strong"
+            elif (vr or 0) >= 1.5 and (prem is not None and prem >= 0.03):
                 sig, sig_lv = "放量溢价 · 疑似扫货", "strong"
+            elif (vr or 0) >= 1.5 and (prem is not None and prem <= -0.08):
+                sig, sig_lv = "放量折价 · 疑似压盘", "weak"
             elif (vr or 0) >= 1.35:
                 sig, sig_lv = "显著放量 · 资金活跃", "medium"
             elif prem is not None and prem >= 0.05:
@@ -86,9 +252,9 @@ def fetch_batch_tencent_quotes(symbols: list[str]) -> dict:
                 "chg_pct": _safe_float(f[32], 0.0),
                 "amount_yi": amt_yi,
                 "vol_ratio": vr,
-                "vwap": _safe_float(f[51]),
+                "vwap": _safe_float(f[51]) if len(f) > 51 else None,
                 "premium_pct": prem,
-                "iopv": _safe_float(f[78]) if len(f) > 78 else None,
+                "iopv": _safe_float(f[78]) if len(f) > 78 and not sym.startswith("hk") else None,
                 "buy_ratio_pct": round((outer / tot_side) * 100.0, 1) if tot_side > 0 else None,
                 "quote_time": qtime,
                 "signal": sig,
@@ -332,8 +498,8 @@ def build_all():
         "stocks": stocks_compact,
     }
 
-    # 5. Live Snapshot for all 52 + 16 unique ETFs + 7 Indices
-    print("[4/5] Fetching initial real-time quote snapshot across all monitored ETFs & indices...")
+    # 5. Live Snapshot for all monitored ETFs, Shadow ETFs, Resource ETFs, Spot Weights, Indices & Global Macro
+    print("[4/6] Fetching initial real-time quote snapshot across ETFs, banks/oil weights & global macro...")
     etf_sym_map = {}
     for e in etf_universe:
         etf_sym_map[e["code"]] = f"{e['exch']}{e['code']}"
@@ -341,9 +507,16 @@ def build_all():
         etf_sym_map[e["code"]] = f"{e['exch']}{e['code']}"
     for m in ETF_META:
         etf_sym_map[m["code"]] = f"{m['exch']}{m['code']}"
+    for grp in SHADOW_GROUPS:
+        for it in grp["items"]:
+            etf_sym_map[it["code"]] = f"{it['exch']}{it['code']}"
+    for r in RESOURCE_ETFS_META:
+        etf_sym_map[r["code"]] = f"{r['exch']}{r['code']}"
 
-    idx_syms = [m["symbol"] for m in IDX_META]
-    all_syms = sorted(set(etf_sym_map.values())) + idx_syms
+    weight_syms = [f"{w['exch']}{w['code']}" for w in SPOT_WEIGHTS_META]
+    macro_syms = [g["sym"] for g in GLOBAL_MACRO_META]
+    idx_syms = [m["symbol"] for m in IDX_META] + ["sz399303"]
+    all_syms = sorted(set(etf_sym_map.values())) + sorted(set(weight_syms)) + idx_syms + macro_syms
     q_map = fetch_batch_tencent_quotes(all_syms)
 
     etf_rt = {}
@@ -353,13 +526,28 @@ def build_all():
             etf_rt[code] = q_map[sym]
             if q_map[sym]["quote_time"] > latest_qt:
                 latest_qt = q_map[sym]["quote_time"]
+    weights_rt = {}
+    for w in SPOT_WEIGHTS_META:
+        sym = f"{w['exch']}{w['code']}"
+        if sym in q_map:
+            weights_rt[w["code"]] = q_map[sym]
+    macro_rt = {}
+    for g in GLOBAL_MACRO_META:
+        if g["sym"] in q_map:
+            macro_rt[g["key"]] = q_map[g["sym"]]
     idx_rt = {}
     for m in IDX_META:
         if m["symbol"] in q_map:
             idx_rt[m["key"]] = q_map[m["symbol"]]
+    if "sz399303" in q_map:
+        idx_rt["gz2000"] = q_map["sz399303"]
 
-    # 6. Initial 1-minute Intraday Pulse Snapshot for 6 Flagship ETFs
-    print("[5/5] Fetching 1-minute intraday pulse bars & multi-day same-minute baseline...")
+    # 6. PBOC Official Gold Reserves
+    print("[5/6] Fetching PBOC / SAFE official monthly gold reserves...")
+    pboc_gold = fetch_pboc_gold_reserves()
+
+    # 7. Initial 1-minute Intraday Pulse Snapshot for 6 Flagship ETFs
+    print("[6/6] Fetching 1-minute intraday pulse bars & multi-day same-minute baseline...")
     slots_238 = []
     for h in (9, 10, 11):
         for mn in range(0, 60):
@@ -404,7 +592,6 @@ def build_all():
             for kd in keep_days:
                 intra_days_set.add(kd)
 
-            # Per-slot baseline across historical days (excluding latest partial day if >1 full day exists)
             hist_days = sorted_days[:-1] if len(sorted_days) >= 2 else sorted_days
             base_amt = []
             for si in range(len(slots_238)):
@@ -435,6 +622,11 @@ def build_all():
         "start_anchor": core["start_anchor"],
         "etf_meta": core["etf_meta"],
         "idx_meta": core["idx_meta"],
+        "shadow_groups": SHADOW_GROUPS,
+        "spot_weights_meta": SPOT_WEIGHTS_META,
+        "resource_etfs_meta": RESOURCE_ETFS_META,
+        "global_macro_meta": GLOBAL_MACRO_META,
+        "pboc_gold": pboc_gold,
         "events": EVENTS,
         "dates": core["dates"],
         "etf_shares": core["etf_shares"],
@@ -444,6 +636,8 @@ def build_all():
             "quote_time": latest_qt,
             "market_status": "最新收盘盘口快照",
             "etfs": etf_rt,
+            "weights": weights_rt,
+            "macro": macro_rt,
             "indices": idx_rt,
         },
         "initial_intraday": {
