@@ -143,6 +143,11 @@ window.__TRACKER_DATA__ = {};
             <div id="stat-rt-amt-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
           </div>
         </div>
+        <button id="ov-pulse-banner" type="button" data-goto-tab="radar"
+          class="w-full text-left rounded-lg bg-[var(--secondary)] hover:opacity-90 border border-[var(--border)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 transition-opacity">
+          <span id="ov-pulse-summary" class="font-medium text-[var(--foreground)]">盘中 1 分钟分时脉冲监控加载中…</span>
+          <span class="text-[var(--primary)] font-semibold shrink-0">查看分钟级脉冲图 →</span>
+        </button>
       </section>
 
       <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
@@ -205,10 +210,87 @@ window.__TRACKER_DATA__ = {};
 
     <!-- ==================== TAB 2: 盘中场内雷达 (RADAR) ==================== -->
     <section id="panel-radar" class="hidden space-y-3.5 min-w-0">
+      <!-- 1分钟分时成交脉冲与多宽基共振卡片 -->
+      <div id="pulse-card" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">盘中 1 分钟分时成交额脉冲监控（同刻均值对比 + 6大宽基共振）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              逐分钟对比前 3 个完整交易日<strong>同一分钟</strong>历史均量，自动滤除 09:31 开盘与尾盘自然U型放量，精准识别盘中 10:30 / 13:01 / 14:30 脉冲式护盘天量柱
+            </p>
+          </div>
+          <span id="pulse-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums shrink-0">—</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="pulse-target-pills" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap"></div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-[var(--muted-foreground)] mr-0.5">交易日:</span>
+            <div id="pulse-day-pills" class="flex items-center gap-1"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs tabular-nums">
+          <div class="rounded-lg bg-[var(--secondary)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">截至当前累计成交</div>
+            <div id="pulse-kpi-cum" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="pulse-kpi-cum-sub" class="text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div class="rounded-lg bg-[var(--secondary)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">盘中单分最高脉冲</div>
+            <div id="pulse-kpi-peak" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="pulse-kpi-peak-sub" class="text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div class="rounded-lg bg-[var(--secondary)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">异常爆量分钟柱 (≥2.5x)</div>
+            <div id="pulse-kpi-spikes" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="pulse-kpi-spikes-sub" class="text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div class="rounded-lg bg-[var(--secondary)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">6大宽基同步共振脉冲</div>
+            <div id="pulse-kpi-res" class="text-sm sm:text-base font-bold mt-0.5">—</div>
+            <div id="pulse-kpi-res-sub" class="text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-block w-3 h-0.5 bg-[var(--primary)]"></span>分时涨跌
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              <span class="inline-block w-3 border-t border-dashed border-[var(--warning)]"></span>日内VWAP均线
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--error)]"></span>强脉冲(≥3x/多基共振)
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[var(--warning)]"></span>显著放量(2x-3x)
+            </span>
+            <span class="inline-flex items-center gap-1 text-[var(--muted-foreground)]">
+              <span class="inline-block w-3 border-t border-dashed border-[var(--muted-foreground)]"></span>前3日同刻均量
+            </span>
+          </div>
+          <span id="pulse-hover-text" class="text-[var(--muted-foreground)]">移动光标查看每分钟成交额、同刻倍数与共振宽基</span>
+        </div>
+
+        <div class="relative w-full h-[290px] sm:h-[330px] select-none touch-pan-y">
+          <canvas id="canvas-pulse" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-[var(--card-border)] text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">连续竞价时段脉冲异动 Top 6（09:32–14:57，按同刻放量倍数排序）</span>
+            <span class="text-[var(--muted-foreground)]">点击下方表格任意 ETF 可切换查看其分时脉冲</span>
+          </div>
+          <div id="pulse-top-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 tabular-nums"></div>
+        </div>
+      </div>
+
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-bold">全口径盘中场内护盘雷达（56只国家队监控 ETF）</h2>
+            <h2 class="text-sm sm:text-base font-bold">全口径盘中场内护盘雷达（56只国家队监控 ETF · 点击行切换上方分时图）</h2>
             <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
               通过「成交额放量倍数（量比）+ 实时 IOPV 场内折溢价率 + 外盘主动买盘占比」捕捉盘中大资金扫货与套利申购信号
             </p>
@@ -620,10 +702,234 @@ window.__TRACKER_DATA__ = {};
       stkPage: 1,
       expandedStk: null,
       futHoverIdx: null,
+      pulseTarget: 'all6',
+      pulseDay: null,
+      pulseHoverIdx: null,
+      pollTicks: 0,
     };
 
     let rt = RAW.initial_realtime || { etfs: {}, indices: {} };
     let model = null;
+
+    function buildSlots238() {
+      const s = [];
+      for (let h = 9; h <= 11; h++) {
+        for (let m = 0; m < 60; m++) {
+          const t = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+          if (t >= '09:31' && t <= '11:30') s.push(t);
+        }
+      }
+      for (let h = 13; h <= 14; h++) {
+        for (let m = 0; m < 60; m++) {
+          const t = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+          if (t >= '13:01' && t <= '14:57') s.push(t);
+        }
+      }
+      s.push('15:00');
+      return s;
+    }
+
+    const SLOTS_238 = RAW.initial_intraday?.slots?.length === 238 ? RAW.initial_intraday.slots : buildSlots238();
+    const SLOT_MAP = Object.fromEntries(SLOTS_238.map((t, i) => [t, i]));
+    let intra = RAW.initial_intraday || { slots: SLOTS_238, days: [], latest_time: '', series: {} };
+
+    function loadSina1mJsonp(code, exch) {
+      const sym = `${exch || 'sh'}${code}`;
+      const cbName = `__sina1m_${sym}_${Math.floor(Math.random() * 1e6)}`;
+      return new Promise(resolve => {
+        const script = document.createElement('script');
+        script.charset = 'gbk';
+        script.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/window.${cbName}=/CN_MarketDataService.getKLineData?symbol=${sym}&scale=1&ma=no&datalen=1000&_t=${Date.now()}`;
+        const clean = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        script.onload = () => {
+          clean();
+          const arr = window[cbName];
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (!Array.isArray(arr) || !arr.length) { resolve(false); return; }
+
+          const buckets = {};
+          let maxTs = '';
+          for (const b of arr) {
+            if (!b || !b.day) continue;
+            const dStr = b.day.slice(0, 10), tStr = b.day.slice(11, 16);
+            if (b.day.slice(0, 16) > maxTs) maxTs = b.day.slice(0, 16);
+            const si = SLOT_MAP[tStr];
+            if (si === undefined) continue;
+            if (!buckets[dStr]) buckets[dStr] = { amt_wan: new Array(SLOTS_238.length).fill(null), close: new Array(SLOTS_238.length).fill(null), cnt: 0 };
+            buckets[dStr].amt_wan[si] = Math.round(((parseFloat(b.amount) || 0) / 1e4) * 10) / 10;
+            buckets[dStr].close[si] = parseFloat(b.close) || 0;
+            buckets[dStr].cnt++;
+          }
+
+          const sortedDays = Object.keys(buckets).filter(d => buckets[d].cnt >= 3).sort();
+          if (!sortedDays.length) { resolve(false); return; }
+          const keepDays = sortedDays.slice(-4);
+          const histDays = sortedDays.length >= 2 ? sortedDays.slice(0, -1) : sortedDays;
+
+          const baseAmt = new Array(SLOTS_238.length).fill(0);
+          for (let i = 0; i < SLOTS_238.length; i++) {
+            let sum = 0, n = 0;
+            for (const hd of histDays) {
+              const v = buckets[hd].amt_wan[i];
+              if (v !== null && v > 0) { sum += v; n++; }
+            }
+            baseAmt[i] = n > 0 ? Math.round((sum / n) * 10) / 10 : 0;
+          }
+
+          const daysOut = {};
+          for (const kd of keepDays) {
+            const pos = sortedDays.indexOf(kd);
+            let prevClose = null;
+            if (pos > 0) {
+              const pcArr = buckets[sortedDays[pos - 1]].close.filter(x => x !== null && x > 0);
+              if (pcArr.length) prevClose = pcArr[pcArr.length - 1];
+            }
+            if (!prevClose && kd === keepDays[keepDays.length - 1] && rt.etfs?.[code]?.prev_close) {
+              prevClose = rt.etfs[code].prev_close;
+            }
+            daysOut[kd] = { prev_close: prevClose, amt_wan: buckets[kd].amt_wan, close: buckets[kd].close };
+          }
+
+          intra.series[code] = { base_amt_wan: baseAmt, days: daysOut };
+          if (maxTs > (intra.latest_time || '')) intra.latest_time = maxTs;
+          const daySet = new Set([...(intra.days || []), ...keepDays]);
+          intra.days = Array.from(daySet).sort().slice(-4);
+          resolve(true);
+        };
+        script.onerror = () => { clean(); resolve(false); };
+        document.head.appendChild(script);
+      });
+    }
+
+    async function pollIntraday1m(extraCode = null) {
+      const targets = RAW.etf_meta.map(m => ({ code: m.code, exch: m.exch || 'sh' }));
+      const curTgt = extraCode || (state.pulseTarget !== 'all6' ? state.pulseTarget : null);
+      if (curTgt && !targets.some(t => t.code === curTgt)) {
+        const found = allMonitoredEtfs.find(e => e.code === curTgt);
+        if (found) targets.push({ code: found.code, exch: found.exch });
+      }
+      const res = await Promise.all(targets.map(t => loadSina1mJsonp(t.code, t.exch)));
+      return res.some(Boolean);
+    }
+
+    function computePulseView(targetKey, dayStr) {
+      const days = intra.days || [];
+      const activeDay = (dayStr && days.includes(dayStr)) ? dayStr : (days[days.length - 1] || '');
+      const L = SLOTS_238.length;
+      const amtWan = new Array(L).fill(null);
+      const baseWan = new Array(L).fill(0);
+      const mult = new Array(L).fill(null);
+      const chgPct = new Array(L).fill(null);
+      const vwapPct = new Array(L).fill(null);
+      const resCount = new Array(L).fill(0);
+      const resDetails = new Array(L).fill('');
+      const isResonance = new Array(L).fill(false);
+
+      // Compute 6-ETF resonance per slot on activeDay
+      const flagMeta = RAW.etf_meta;
+      for (let i = 0; i < L; i++) {
+        let rCnt = 0, sixTotWan = 0;
+        const hits = [];
+        for (const m of flagMeta) {
+          const s = intra.series?.[m.code];
+          const dObj = s?.days?.[activeDay];
+          const v = dObj?.amt_wan?.[i];
+          const b = s?.base_amt_wan?.[i] || 0;
+          if (v !== null && v !== undefined) {
+            sixTotWan += v;
+            const ratio = b > 5 ? v / b : 0;
+            if (ratio >= 2.0 && v >= 800) {
+              rCnt++;
+              hits.push({ label: m.label, code: m.code, ratio, wan: v });
+            }
+          }
+        }
+        hits.sort((a, b) => b.ratio - a.ratio);
+        resCount[i] = rCnt;
+        resDetails[i] = hits.map(h => `${h.label}(${h.ratio.toFixed(1)}x)`).join(' · ');
+        isResonance[i] = i >= 1 && rCnt >= 3 && sixTotWan >= 8000;
+      }
+
+      if (targetKey === 'all6') {
+        for (let i = 0; i < L; i++) {
+          let sumWan = 0, sumBase = 0, hasAny = false;
+          let chgSum = 0, chgW = 0;
+          for (const m of flagMeta) {
+            const s = intra.series?.[m.code];
+            if (!s) continue;
+            const b = s.base_amt_wan?.[i] || 0;
+            sumBase += b;
+            const dObj = s.days?.[activeDay];
+            const v = dObj?.amt_wan?.[i];
+            if (v !== null && v !== undefined) {
+              sumWan += v;
+              hasAny = true;
+            }
+            const c = dObj?.close?.[i], pc = dObj?.prev_close;
+            if (c && pc && pc > 0) {
+              const w = Math.max(100, b);
+              chgSum += ((c / pc - 1) * 100) * w;
+              chgW += w;
+            }
+          }
+          baseWan[i] = sumBase;
+          if (hasAny) {
+            amtWan[i] = sumWan;
+            mult[i] = sumBase > 20 ? sumWan / sumBase : null;
+          }
+          if (chgW > 0) chgPct[i] = chgSum / chgW;
+        }
+      } else {
+        const s = intra.series?.[targetKey];
+        const dObj = s?.days?.[activeDay];
+        const pc = dObj?.prev_close;
+        for (let i = 0; i < L; i++) {
+          const b = s?.base_amt_wan?.[i] || 0;
+          baseWan[i] = b;
+          const v = dObj?.amt_wan?.[i];
+          if (v !== null && v !== undefined) {
+            amtWan[i] = v;
+            mult[i] = b > 5 ? v / b : null;
+          }
+          const c = dObj?.close?.[i];
+          if (c && pc && pc > 0) chgPct[i] = (c / pc - 1) * 100;
+        }
+      }
+
+      let cumW = 0, cumWX = 0, cumAmtWan = 0, cumBaseSoFar = 0, filledSlots = 0;
+      let peakIdx = -1, peakWan = -1, spikeCnt = 0, resPulseCnt = 0;
+      for (let i = 0; i < L; i++) {
+        if (amtWan[i] !== null) {
+          filledSlots++;
+          cumAmtWan += amtWan[i];
+          cumBaseSoFar += baseWan[i];
+          if (chgPct[i] !== null) {
+            const w = Math.max(1, amtWan[i]);
+            cumW += w;
+            cumWX += chgPct[i] * w;
+            vwapPct[i] = cumWX / cumW;
+          }
+          if (i >= 1 && amtWan[i] > peakWan) {
+            peakWan = amtWan[i];
+            peakIdx = i;
+          } else if (peakIdx === -1 && amtWan[i] > peakWan) {
+            peakWan = amtWan[i];
+            peakIdx = i;
+          }
+          const minFloor = targetKey === 'all6' ? 5000 : 800;
+          if (i >= 1 && (mult[i] || 0) >= 2.5 && amtWan[i] >= minFloor) spikeCnt++;
+        }
+        if (isResonance[i]) resPulseCnt++;
+      }
+
+      return {
+        activeDay, days, L, amtWan, baseWan, mult, chgPct, vwapPct,
+        resCount, resDetails, isResonance,
+        filledSlots, cumAmtWan, cumBaseSoFar, peakIdx, peakWan, spikeCnt, resPulseCnt
+      };
+    }
 
     const allMonitoredEtfs = (() => {
       const map = new Map();
@@ -905,6 +1211,18 @@ window.__TRACKER_DATA__ = {};
       $('stat-rt-amt').textContent = `${fmtNum(allAmt, 1)} 亿元`;
       $('stat-rt-amt-sub').textContent = `放量/溢价异动 ${activeCnt} 只`;
 
+      const latestDay = (intra.days || [])[intra.days.length - 1];
+      if (latestDay) {
+        const pv = computePulseView('all6', latestDay);
+        const cumYi = pv.cumAmtWan / 1e4;
+        const relMul = pv.cumBaseSoFar > 0 ? pv.cumAmtWan / pv.cumBaseSoFar : 1;
+        const resTxt = pv.resPulseCnt > 0
+          ? `<strong class="text-[var(--error)]">检测到 ${pv.resPulseCnt} 次多宽基共振脉冲</strong>`
+          : `<span class="text-[var(--muted-foreground)]">暂未出现多宽基同步扫货脉冲</span>`;
+        const pkTxt = pv.peakIdx >= 0 ? `最高单分 ${SLOTS_238[pv.peakIdx]} (${fmtNum(pv.peakWan / 1e4, 2)}亿 · ${(pv.mult[pv.peakIdx] || 0).toFixed(1)}x)` : '';
+        $('ov-pulse-summary').innerHTML = `<strong>${latestDay} 1分钟分时脉冲</strong>：6大宽基累计 <strong>${fmtNum(cumYi, 1)}亿</strong>（同刻 <strong>${relMul.toFixed(2)}x</strong>）· ${pkTxt} · ${resTxt}`;
+      }
+
       const actSeg = 'bg-[var(--card)] text-[var(--foreground)] shadow-sm';
       const idleSeg = 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
       document.querySelectorAll('.ov-range-btn').forEach(b => {
@@ -929,8 +1247,111 @@ window.__TRACKER_DATA__ = {};
       drawOverviewChart();
     }
 
+    function fmtWanAuto(wan) {
+      if (wan === null || wan === undefined || Number.isNaN(wan)) return '—';
+      if (Math.abs(wan) >= 10000) return `${fmtNum(wan / 10000, 2)} 亿`;
+      return `${fmtNum(wan, 0)} 万`;
+    }
+
     function renderRadarTab() {
       $('radar-ts-tag').textContent = `盘口时间：${rt.quote_time || '—'}`;
+
+      // 1-Minute Pulse Pills & KPIs
+      const coreTargets = [
+        { key: 'all6', label: '6只宽基合计 (共振)' },
+        ...RAW.etf_meta.map(m => ({ key: m.code, label: `${m.label} (${m.code})` }))
+      ];
+      if (state.pulseTarget !== 'all6' && !coreTargets.some(t => t.key === state.pulseTarget)) {
+        const extra = allMonitoredEtfs.find(e => e.code === state.pulseTarget);
+        if (extra) coreTargets.push({ key: extra.code, label: `${extra.name} (${extra.code})` });
+      }
+      $('pulse-target-pills').innerHTML = coreTargets.map(t => {
+        const act = state.pulseTarget === t.key;
+        return `<button type="button" data-ptarget="${t.key}" class="pulse-tgt-btn px-2.5 py-1 rounded-full border transition-colors ${
+          act ? 'border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)] font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }">${t.label}</button>`;
+      }).join('');
+
+      const days = intra.days || [];
+      const latestDay = days[days.length - 1] || '';
+      const activeDay = (state.pulseDay && days.includes(state.pulseDay)) ? state.pulseDay : latestDay;
+      $('pulse-day-pills').innerHTML = [...days].reverse().map((d, idx) => {
+        const act = d === activeDay;
+        const lbl = idx === 0 ? `${d.slice(5)} 实盘` : d.slice(5);
+        return `<button type="button" data-pday="${d}" class="pulse-day-btn px-2 py-0.5 rounded-md border transition-colors tabular-nums ${
+          act ? 'border-[var(--primary)] bg-[var(--primary)] text-white font-semibold'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }">${lbl}</button>`;
+      }).join('');
+
+      const pv = computePulseView(state.pulseTarget, activeDay);
+      $('pulse-ts-tag').textContent = activeDay === latestDay && intra.latest_time
+        ? `最新分时 ${intra.latest_time.slice(5)} (${pv.filledSlots}/238分钟)`
+        : `回放日期 ${activeDay} (${pv.filledSlots}/238分钟)`;
+
+      const cumRatio = pv.cumBaseSoFar > 0 ? pv.cumAmtWan / pv.cumBaseSoFar : null;
+      $('pulse-kpi-cum').textContent = fmtWanAuto(pv.cumAmtWan);
+      $('pulse-kpi-cum-sub').innerHTML = cumRatio !== null
+        ? `同刻均量比 <strong class="${cumRatio >= 1.35 ? 'text-[var(--warning)]' : ''}">${cumRatio.toFixed(2)}x</strong>`
+        : '等待分时样本';
+
+      if (pv.peakIdx >= 0) {
+        const pm = pv.mult[pv.peakIdx];
+        $('pulse-kpi-peak').textContent = `${SLOTS_238[pv.peakIdx]} · ${fmtWanAuto(pv.peakWan)}`;
+        $('pulse-kpi-peak-sub').innerHTML = pm !== null
+          ? `较前3日同刻 <strong class="${pm >= 2.5 ? 'text-[var(--error)]' : ''}">${pm.toFixed(1)}x</strong>`
+          : '盘中峰值时刻';
+      } else {
+        $('pulse-kpi-peak').textContent = '—';
+        $('pulse-kpi-peak-sub').textContent = '—';
+      }
+
+      $('pulse-kpi-spikes').className = `text-sm sm:text-base font-bold mt-0.5 ${pv.spikeCnt > 0 ? 'text-[var(--warning)]' : ''}`;
+      $('pulse-kpi-spikes').textContent = `${pv.spikeCnt} 分钟`;
+      $('pulse-kpi-spikes-sub').textContent = state.pulseTarget === 'all6' ? '门槛：同刻≥2.5x 且单分≥5000万' : '门槛：同刻≥2.5x 且单分≥800万';
+
+      $('pulse-kpi-res').className = `text-sm sm:text-base font-bold mt-0.5 ${pv.resPulseCnt > 0 ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}`;
+      $('pulse-kpi-res').textContent = pv.resPulseCnt > 0 ? `${pv.resPulseCnt} 次共振扫货` : '0 次 (常态观望)';
+      $('pulse-kpi-res-sub').textContent = pv.resPulseCnt > 0 ? '≥3只旗舰宽基同分钟爆量≥2x' : '未见≥3只宽基同刻集中脉冲';
+
+      // Top 6 continuous-trading pulse moments (skipping 09:31 opening auction)
+      const cand = [];
+      const minShowWan = state.pulseTarget === 'all6' ? 2500 : 400;
+      for (let i = 1; i < pv.L; i++) {
+        if (pv.amtWan[i] !== null && pv.amtWan[i] >= minShowWan && pv.mult[i] !== null) {
+          const prevChg = i > 0 && pv.chgPct[i - 1] !== null ? pv.chgPct[i - 1] : (pv.chgPct[i] || 0);
+          const dBps = pv.chgPct[i] !== null ? (pv.chgPct[i] - prevChg) : 0;
+          cand.push({ idx: i, time: SLOTS_238[i], wan: pv.amtWan[i], mult: pv.mult[i], dPct: dBps, res: pv.resCount[i], detail: pv.resDetails[i], isRes: pv.isResonance[i] });
+        }
+      }
+      cand.sort((a, b) => (b.isRes ? 100 : 0) + b.mult - ((a.isRes ? 100 : 0) + a.mult));
+      const top6 = cand.slice(0, 6);
+      $('pulse-top-list').innerHTML = top6.length ? top6.map(item => {
+        const badgeCls = item.isRes ? 'text-[var(--error)] font-bold' : item.mult >= 2.5 ? 'text-[var(--warning)] font-semibold' : 'text-[var(--foreground)] font-medium';
+        return `
+          <div data-pslot="${item.idx}" class="pulse-moment-item cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 px-2.5 py-2 space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[var(--foreground)]">${item.time} · ${fmtWanAuto(item.wan)}</span>
+              <span class="${badgeCls}">同刻 ${item.mult.toFixed(1)}x${item.isRes ? ' · 共振' : ''}</span>
+            </div>
+            <div class="text-[var(--muted-foreground)] truncate">
+              ${item.detail ? `同步放量: ${item.detail}` : `单分价格变化 ${fmtNum(item.dPct, 2, true)}%`}
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full text-[var(--muted-foreground)] py-1">当前时段交投平稳，暂无显著脉冲分钟柱</div>`;
+
+      document.querySelectorAll('.pulse-moment-item').forEach(el => {
+        el.addEventListener('click', () => {
+          state.pulseHoverIdx = parseInt(el.dataset.pslot, 10);
+          drawPulseChart();
+        });
+      });
+
+      drawPulseChart();
+
+      // 56-ETF Radar Table
       document.querySelectorAll('.radar-scope-btn').forEach(b => {
         const act = b.dataset.rscope === state.radarScope;
         b.className = `radar-scope-btn px-2.5 py-1 rounded-full border transition-colors ${
@@ -949,12 +1370,13 @@ window.__TRACKER_DATA__ = {};
 
       $('radar-tbody').innerHTML = rows.map(r => {
         const q = r.q, prem = q.premium_pct;
+        const isSel = state.pulseTarget === r.code;
         const sigCls = q.signal_level === 'strong' ? 'text-[var(--error)] font-bold'
           : q.signal_level === 'medium' ? 'text-[var(--warning)] font-semibold'
           : q.signal_level === 'weak' ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]';
         return `
-          <tr class="hover:bg-[var(--secondary)] transition-colors text-right">
-            <td class="py-2 pr-3 text-left sticky left-0 bg-[var(--card)]">
+          <tr data-rcode="${r.code}" data-rexch="${r.exch}" class="radar-etf-row cursor-pointer transition-colors text-right ${isSel ? 'bg-[var(--secondary)]' : 'hover:bg-[var(--secondary)]'}">
+            <td class="py-2 pr-3 text-left sticky left-0 ${isSel ? 'bg-[var(--secondary)]' : 'bg-[var(--card)]'}">
               <div class="font-semibold text-[var(--foreground)]">${q.name || r.name}</div>
               <div class="text-xs text-[var(--muted-foreground)]">${r.code}</div>
             </td>
@@ -970,6 +1392,20 @@ window.__TRACKER_DATA__ = {};
           </tr>
         `;
       }).join('');
+
+      document.querySelectorAll('.radar-etf-row').forEach(tr => {
+        tr.addEventListener('click', async () => {
+          const code = tr.dataset.rcode, exch = tr.dataset.rexch;
+          state.pulseTarget = code;
+          state.pulseHoverIdx = null;
+          if (!intra.series[code]) {
+            $('pulse-ts-tag').textContent = `正在拉取 ${code} 1分钟分时…`;
+            await loadSina1mJsonp(code, exch);
+          }
+          renderRadarTab();
+          $('pulse-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
     }
 
     function renderBroadTab() {
@@ -1609,6 +2045,207 @@ window.__TRACKER_DATA__ = {};
       }
     }
 
+    function drawPulseChart() {
+      const canvas = $('canvas-pulse');
+      if (!canvas || state.activeTab !== 'radar') return;
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pal = getThemePalette();
+      const cs = getComputedStyle(document.documentElement);
+      const pulseStrongCol = (cs.getPropertyValue('--error') || '').trim() || '#dc2626';
+
+      const days = intra.days || [];
+      const activeDay = (state.pulseDay && days.includes(state.pulseDay)) ? state.pulseDay : (days[days.length - 1] || '');
+      const pv = computePulseView(state.pulseTarget, activeDay);
+      const L = pv.L;
+
+      const padL = 52, padR = 46, padT = 10, padB = 22, gapMid = 12;
+      const plotW = Math.max(20, w - padL - padR);
+      const availH = Math.max(60, h - padT - padB - gapMid);
+      const topH = Math.round(availH * 0.36);
+      const botH = availH - topH;
+      const topY = padT, botY = padT + topH + gapMid;
+
+      const xOf = i => padL + (i / (L - 1)) * plotW;
+
+      // Top pane: % change + VWAP
+      let pMin = -0.35, pMax = 0.35;
+      for (let i = 0; i < L; i++) {
+        if (pv.chgPct[i] !== null) {
+          if (pv.chgPct[i] < pMin) pMin = pv.chgPct[i];
+          if (pv.chgPct[i] > pMax) pMax = pv.chgPct[i];
+        }
+        if (pv.vwapPct[i] !== null) {
+          if (pv.vwapPct[i] < pMin) pMin = pv.vwapPct[i];
+          if (pv.vwapPct[i] > pMax) pMax = pv.vwapPct[i];
+        }
+      }
+      const pPad = Math.max(0.08, (pMax - pMin) * 0.12);
+      pMin -= pPad; pMax += pPad;
+      const yTop = v => topY + (1 - (v - pMin) / (pMax - pMin)) * topH;
+
+      // Bottom pane: 1m turnover (prevent 09:31 auction from squishing continuous bars)
+      let contMax = 100;
+      for (let i = 0; i < L; i++) {
+        if (pv.baseWan[i] > contMax) contMax = pv.baseWan[i];
+        if (i >= 1 && i < L - 1 && pv.amtWan[i] !== null && pv.amtWan[i] > contMax) contMax = pv.amtWan[i];
+      }
+      const volMax = Math.max(contMax * 1.15, (pv.amtWan[0] || 0) * 0.58, (pv.amtWan[L - 1] || 0) * 0.65, 100);
+      const useYi = volMax >= 10000;
+      const yBot = v => botY + botH - (Math.min(v, volMax) / volMax) * botH;
+
+      ctx.font = '11px system-ui, -apple-system, sans-serif';
+
+      // Top pane grid & right axis (%)
+      for (let t = 0; t < 3; t++) {
+        const val = pMax - (t / 2) * (pMax - pMin);
+        const y = yTop(val);
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${val >= 0 ? '+' : ''}${val.toFixed(2)}%`, w - padR + 4, y);
+      }
+      if (pMin < 0 && pMax > 0) {
+        const y0 = yTop(0);
+        ctx.save(); ctx.strokeStyle = pal.muted; ctx.globalAlpha = 0.45; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR, y0); ctx.stroke(); ctx.restore();
+      }
+
+      // Bottom pane grid & left axis (turnover)
+      for (let t = 0; t < 3; t++) {
+        const val = volMax - (t / 2) * volMax;
+        const y = botY + (t / 2) * botH;
+        ctx.save(); ctx.strokeStyle = pal.border; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        const lbl = t === 2 ? '0' : useYi ? `${(val / 10000).toFixed(1)}亿` : `${Math.round(val)}万`;
+        ctx.fillText(lbl, padL - 5, y);
+      }
+
+      // Noon divider (between slot 119=11:30 and 120=13:01)
+      const noonX = (xOf(119) + xOf(120)) / 2;
+      ctx.save(); ctx.strokeStyle = pal.border; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(noonX, topY); ctx.lineTo(noonX, botY + botH); ctx.stroke(); ctx.restore();
+
+      // Draw 1-minute turnover bars
+      const barW = Math.max(1.4, (plotW / L) * 0.76);
+      for (let i = 0; i < L; i++) {
+        const v = pv.amtWan[i];
+        if (v === null || v <= 0) continue;
+        const x = xOf(i) - barW / 2;
+        const y = yBot(v);
+        const bh = Math.max(1.2, botY + botH - y);
+        const m = pv.mult[i] || 0;
+        const strong = pv.isResonance[i] || (i >= 1 && m >= 3.0 && v >= (state.pulseTarget === 'all6' ? 4000 : 600));
+        const medium = !strong && i >= 1 && m >= 2.0 && v >= (state.pulseTarget === 'all6' ? 2500 : 400);
+
+        ctx.save();
+        if (strong) {
+          ctx.fillStyle = pulseStrongCol;
+          ctx.globalAlpha = 0.95;
+        } else if (medium) {
+          ctx.fillStyle = pal.warnCol;
+          ctx.globalAlpha = 0.88;
+        } else {
+          ctx.fillStyle = pal.primary;
+          ctx.globalAlpha = 0.45;
+        }
+        ctx.fillRect(x, y, barW, bh);
+        if (pv.isResonance[i]) {
+          ctx.beginPath();
+          ctx.arc(xOf(i), Math.max(botY + 3, y - 3.5), 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = pulseStrongCol;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Draw historical same-minute baseline dashed curve
+      ctx.save();
+      ctx.strokeStyle = pal.muted;
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      let bStarted = false;
+      for (let i = 0; i < L; i++) {
+        const b = pv.baseWan[i];
+        if (b <= 0) continue;
+        const bx = xOf(i), by = yBot(b);
+        if (!bStarted) { ctx.moveTo(bx, by); bStarted = true; } else ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw VWAP % line (top pane)
+      ctx.save();
+      ctx.strokeStyle = pal.warnCol;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      let vSt = false;
+      for (let i = 0; i < L; i++) {
+        if (pv.vwapPct[i] === null) continue;
+        if (!vSt) { ctx.moveTo(xOf(i), yTop(pv.vwapPct[i])); vSt = true; }
+        else ctx.lineTo(xOf(i), yTop(pv.vwapPct[i]));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw Price % line (top pane)
+      ctx.save();
+      ctx.strokeStyle = pal.primary;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      let pSt = false;
+      for (let i = 0; i < L; i++) {
+        if (pv.chgPct[i] === null) continue;
+        if (!pSt) { ctx.moveTo(xOf(i), yTop(pv.chgPct[i])); pSt = true; }
+        else ctx.lineTo(xOf(i), yTop(pv.chgPct[i]));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // X-axis time ticks
+      const tickDefs = [
+        { pos: 0, lbl: '09:30', align: 'left' },
+        { pos: 59, lbl: '10:30', align: 'center' },
+        { pos: 119.5, lbl: '11:30/13:00', align: 'center' },
+        { pos: 179, lbl: '14:00', align: 'center' },
+        { pos: 237, lbl: '15:00', align: 'right' },
+      ];
+      ctx.fillStyle = pal.muted;
+      ctx.textBaseline = 'top';
+      tickDefs.forEach(tk => {
+        if (w < 430 && (tk.pos === 59 || tk.pos === 179)) return;
+        ctx.textAlign = tk.align;
+        ctx.fillText(tk.lbl, padL + (tk.pos / (L - 1)) * plotW, botY + botH + 5);
+      });
+
+      // Hover crosshair & readout
+      const hi = state.pulseHoverIdx;
+      if (hi !== null && hi >= 0 && hi < L) {
+        const hx = xOf(hi);
+        ctx.save(); ctx.strokeStyle = pal.fg; ctx.globalAlpha = 0.55; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, topY); ctx.lineTo(hx, botY + botH); ctx.stroke(); ctx.restore();
+
+        const tStr = SLOTS_238[hi];
+        const vWan = pv.amtWan[hi];
+        const bWan = pv.baseWan[hi];
+        const m = pv.mult[hi];
+        const cp = pv.chgPct[hi];
+        const resTxt = pv.resDetails[hi] ? ` · 共振[${pv.resDetails[hi]}]` : '';
+        if (vWan !== null) {
+          $('pulse-hover-text').innerHTML =
+            `<strong class="text-[var(--foreground)]">${activeDay.slice(5)} ${tStr}</strong> · 成交 <strong>${fmtWanAuto(vWan)}</strong> (均量 ${fmtWanAuto(bWan)} · <strong class="${(m || 0) >= 2.5 ? 'text-[var(--error)]' : ''}">${m !== null ? m.toFixed(1) + 'x' : '—'}</strong>)` +
+            (cp !== null ? ` · 涨跌 <span class="${signCls(cp)}">${fmtNum(cp, 2, true)}%</span>` : '') +
+            `<span class="text-[var(--warning)]">${resTxt}</span>`;
+        } else {
+          $('pulse-hover-text').innerHTML = `${activeDay.slice(5)} ${tStr}（未开盘时段）· 前3日同刻均量 ${fmtWanAuto(bWan)}`;
+        }
+      } else {
+        $('pulse-hover-text').textContent = '移动光标查看每分钟成交额、同刻倍数与共振宽基';
+      }
+    }
+
     function syncUI() {
       renderHeaderAndStrip();
       ['overview', 'radar', 'broad', 'sector_etf', 'stocks', 'futures', 'methodology'].forEach(t => {
@@ -1666,7 +2303,7 @@ window.__TRACKER_DATA__ = {};
       $('btn-refresh-now').addEventListener('click', async () => {
         const b = $('btn-refresh-now');
         b.textContent = '刷新中…';
-        await pollAllRealtimeQuotes();
+        await Promise.all([pollAllRealtimeQuotes(), pollIntraday1m()]);
         state.countdown = POLL_SEC;
         syncUI();
         b.textContent = '刷新盘口';
@@ -1676,6 +2313,27 @@ window.__TRACKER_DATA__ = {};
       document.querySelectorAll('.ov-range-btn').forEach(b => b.addEventListener('click', () => { state.ovRange = b.dataset.range; state.ovHoverIdx = null; renderOverviewTab(); }));
       $('ov-share-pills').addEventListener('click', e => { const b = e.target.closest('.ov-sh-pill'); if (b) { state.ovShareKey = b.dataset.shkey; renderOverviewTab(); } });
       $('ov-idx-pills').addEventListener('click', e => { const b = e.target.closest('.ov-idx-pill'); if (b) { state.ovIdxKey = b.dataset.idxkey; renderOverviewTab(); } });
+
+      $('pulse-target-pills').addEventListener('click', async e => {
+        const b = e.target.closest('.pulse-tgt-btn');
+        if (!b) return;
+        const tgt = b.dataset.ptarget;
+        state.pulseTarget = tgt;
+        state.pulseHoverIdx = null;
+        if (tgt !== 'all6' && !intra.series[tgt]) {
+          const found = allMonitoredEtfs.find(x => x.code === tgt);
+          if (found) await loadSina1mJsonp(found.code, found.exch);
+        }
+        renderRadarTab();
+      });
+      $('pulse-day-pills').addEventListener('click', e => {
+        const b = e.target.closest('.pulse-day-btn');
+        if (!b) return;
+        const latestD = (intra.days || [])[intra.days.length - 1];
+        state.pulseDay = b.dataset.pday === latestD ? null : b.dataset.pday;
+        state.pulseHoverIdx = null;
+        renderRadarTab();
+      });
 
       document.querySelectorAll('.radar-scope-btn').forEach(b => b.addEventListener('click', () => { state.radarScope = b.dataset.rscope; renderRadarTab(); }));
       $('radar-search').addEventListener('input', e => { state.radarQuery = e.target.value; renderRadarTab(); });
@@ -1697,6 +2355,10 @@ window.__TRACKER_DATA__ = {};
         state.ovHoverIdx = rel === null ? null : Math.min(model.N - 1, Math.max(s, s + Math.round(rel * (model.N - 1 - s))));
         drawOverviewChart();
       });
+      bindScrub('canvas-pulse', 52, 46, rel => {
+        state.pulseHoverIdx = rel === null ? null : Math.min(SLOTS_238.length - 1, Math.max(0, Math.round(rel * (SLOTS_238.length - 1))));
+        drawPulseChart();
+      });
       bindScrub('canvas-cost', 44, 14, rel => {
         const s = model.idx0;
         state.costHoverIdx = rel === null ? null : Math.min(model.N - 1, Math.max(s, s + Math.round(rel * (model.N - 1 - s))));
@@ -1714,14 +2376,18 @@ window.__TRACKER_DATA__ = {};
       });
 
       syncUI();
-      pollAllRealtimeQuotes().then(() => syncUI());
+      Promise.all([pollAllRealtimeQuotes(), pollIntraday1m()]).then(() => syncUI());
 
       setInterval(async () => {
         if (!state.autoPoll || state.sandboxBlocked) return;
         state.countdown -= 1;
         if (state.countdown <= 0) {
           state.countdown = POLL_SEC;
+          state.pollTicks += 1;
           await pollAllRealtimeQuotes();
+          if (state.pollTicks % 2 === 0 || state.activeTab === 'radar') {
+            await pollIntraday1m();
+          }
           syncUI();
         }
         $('poll-countdown').textContent = `${state.countdown}s`;
@@ -1731,10 +2397,11 @@ window.__TRACKER_DATA__ = {};
       if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => {
           if (state.activeTab === 'overview') drawOverviewChart();
+          else if (state.activeTab === 'radar') drawPulseChart();
           else if (state.activeTab === 'broad') { drawCostChart(); drawCashChart(); }
           else if (state.activeTab === 'futures') drawFuturesChart();
         });
-        ['canvas-overview', 'canvas-cost', 'canvas-cash', 'canvas-futures'].forEach(id => {
+        ['canvas-overview', 'canvas-pulse', 'canvas-cost', 'canvas-cash', 'canvas-futures'].forEach(id => {
           const el = $(id); if (el && el.parentElement) ro.observe(el.parentElement);
         });
       }

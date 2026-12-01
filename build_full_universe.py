@@ -333,7 +333,7 @@ def build_all():
     }
 
     # 5. Live Snapshot for all 52 + 16 unique ETFs + 7 Indices
-    print("[4/4] Fetching initial real-time quote snapshot across all monitored ETFs & indices...")
+    print("[4/5] Fetching initial real-time quote snapshot across all monitored ETFs & indices...")
     etf_sym_map = {}
     for e in etf_universe:
         etf_sym_map[e["code"]] = f"{e['exch']}{e['code']}"
@@ -358,6 +358,78 @@ def build_all():
         if m["symbol"] in q_map:
             idx_rt[m["key"]] = q_map[m["symbol"]]
 
+    # 6. Initial 1-minute Intraday Pulse Snapshot for 6 Flagship ETFs
+    print("[5/5] Fetching 1-minute intraday pulse bars & multi-day same-minute baseline...")
+    slots_238 = []
+    for h in (9, 10, 11):
+        for mn in range(0, 60):
+            t = f"{h:02d}:{mn:02d}"
+            if "09:31" <= t <= "11:30":
+                slots_238.append(t)
+    for h in (13, 14):
+        for mn in range(0, 60):
+            t = f"{h:02d}:{mn:02d}"
+            if "13:01" <= t <= "14:57":
+                slots_238.append(t)
+    slots_238.append("15:00")
+    slot_idx = {t: idx for idx, t in enumerate(slots_238)}
+
+    intra_series = {}
+    intra_days_set = set()
+    latest_intra_ts = ""
+    for m in ETF_META:
+        code = m["code"]
+        sym = f"{m['exch']}{code}"
+        try:
+            url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/window.__cb=/CN_MarketDataService.getKLineData?symbol={sym}&scale=1&ma=no&datalen=1000"
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"})
+            raw_txt = urllib.request.urlopen(req, timeout=10).read().decode("gbk", errors="replace")
+            arr = json.loads(raw_txt.split("window.__cb=(", 1)[1].rsplit(");", 1)[0])
+            day_buckets = {}
+            for b in arr:
+                d_str, t_str = b["day"][:10], b["day"][11:16]
+                if b["day"][:16] > latest_intra_ts:
+                    latest_intra_ts = b["day"][:16]
+                if t_str not in slot_idx:
+                    continue
+                si = slot_idx[t_str]
+                if d_str not in day_buckets:
+                    day_buckets[d_str] = {"amt_wan": [None] * len(slots_238), "close": [None] * len(slots_238), "cnt": 0}
+                day_buckets[d_str]["amt_wan"][si] = round((_safe_float(b.get("amount"), 0.0) or 0.0) / 1e4, 1)
+                day_buckets[d_str]["close"][si] = round(_safe_float(b.get("close"), 0.0) or 0.0, 4)
+                day_buckets[d_str]["cnt"] += 1
+
+            sorted_days = sorted(d for d, v in day_buckets.items() if v["cnt"] >= 5)
+            keep_days = sorted_days[-4:]
+            for kd in keep_days:
+                intra_days_set.add(kd)
+
+            # Per-slot baseline across historical days (excluding latest partial day if >1 full day exists)
+            hist_days = sorted_days[:-1] if len(sorted_days) >= 2 else sorted_days
+            base_amt = []
+            for si in range(len(slots_238)):
+                vals = [day_buckets[hd]["amt_wan"][si] for hd in hist_days if day_buckets[hd]["amt_wan"][si] is not None and day_buckets[hd]["amt_wan"][si] > 0]
+                base_amt.append(round(sum(vals) / len(vals), 1) if vals else 0.0)
+
+            days_out = {}
+            for di, kd in enumerate(keep_days):
+                prev_c = None
+                all_pos = sorted_days.index(kd)
+                if all_pos > 0:
+                    prev_closes = [x for x in day_buckets[sorted_days[all_pos - 1]]["close"] if x is not None]
+                    if prev_closes:
+                        prev_c = prev_closes[-1]
+                if prev_c is None and code in etf_rt and kd == keep_days[-1]:
+                    prev_c = etf_rt[code].get("prev_close")
+                days_out[kd] = {
+                    "prev_close": prev_c,
+                    "amt_wan": day_buckets[kd]["amt_wan"],
+                    "close": day_buckets[kd]["close"],
+                }
+            intra_series[code] = {"base_amt_wan": base_amt, "days": days_out}
+        except Exception as exc:
+            print(f"[warn] Intraday 1m fetch failed for {code}: {exc}")
+
     full_payload = {
         "generated_at": datetime.datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M:%S CST"),
         "start_anchor": core["start_anchor"],
@@ -373,6 +445,12 @@ def build_all():
             "market_status": "最新收盘盘口快照",
             "etfs": etf_rt,
             "indices": idx_rt,
+        },
+        "initial_intraday": {
+            "slots": slots_238,
+            "days": sorted(intra_days_set)[-4:],
+            "latest_time": latest_intra_ts,
+            "series": intra_series,
         },
         "broad16": {
             "updated_date": mm_dates[-1] if mm_dates else core["dates"][-1],
