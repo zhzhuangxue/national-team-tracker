@@ -11,9 +11,33 @@
 window.__TRACKER_DATA__ = {};
 /*__TRACKER_DATA_END__*/
   </script>
+  <style>
+    @keyframes ntTickPos { 0% { background-color: rgba(239, 68, 68, 0.24); } 100% { background-color: transparent; } }
+    @keyframes ntTickNeg { 0% { background-color: rgba(16, 185, 129, 0.24); } 100% { background-color: transparent; } }
+    .tick-pos { animation: ntTickPos 650ms ease-out; }
+    .tick-neg { animation: ntTickNeg 650ms ease-out; }
+    .panel-zoomed {
+      position: fixed !important;
+      inset: 12px !important;
+      z-index: 60 !important;
+      margin: 0 !important;
+      max-height: calc(100vh - 24px) !important;
+      overflow-y: auto !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    }
+    .panel-zoomed .zoom-canvas-box {
+      height: calc(100vh - 230px) !important;
+      min-height: 340px !important;
+    }
+    .panel-zoomed .zoom-table-box {
+      max-height: calc(100vh - 195px) !important;
+      overflow-y: auto !important;
+    }
+  </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-16 sm:pb-8">
-  <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-3.5 min-w-0">
+  <div id="zoom-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px]"></div>
+  <div id="app-shell" class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-3.5 min-w-0 transition-[max-width] duration-200">
     <!-- Top Header -->
     <header class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--border)]">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -80,6 +104,7 @@ window.__TRACKER_DATA__ = {};
 
     <!-- Desktop Navigation Tabs -->
     <nav aria-label="主导航" class="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto whitespace-nowrap">
+      <button type="button" data-tab="cockpit" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">一屏驾驶舱</button>
       <button type="button" data-tab="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">全景总览</button>
       <button type="button" data-tab="radar" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">盘中场内雷达</button>
       <button type="button" data-tab="broad" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">宽基与成本线</button>
@@ -90,9 +115,10 @@ window.__TRACKER_DATA__ = {};
       <button type="button" data-tab="methodology" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">全景口径</button>
     </nav>
 
+    <div id="panels-stage" class="min-w-0">
     <!-- ==================== TAB 1: 全景总览 (OVERVIEW) ==================== -->
     <main id="panel-overview" class="space-y-3.5 min-w-0">
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+      <section id="ov-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
         <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-col justify-between">
           <div class="text-xs text-[var(--muted-foreground)]">国家队全口径实名总盘</div>
           <div id="pano-total-mv" class="text-xl sm:text-2xl font-bold mt-1">—</div>
@@ -192,14 +218,17 @@ window.__TRACKER_DATA__ = {};
         <div id="thermo-detail-line" class="text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--card-border)]">—</div>
       </section>
 
-      <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+      <section id="ov-chart-card" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm sm:text-base font-bold">核心宽基份额走势 vs 指数对照</h2>
-          <div class="flex items-center rounded-lg bg-[var(--secondary)] p-0.5 text-xs">
-            <button type="button" data-range="3m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">3月</button>
-            <button type="button" data-range="6m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">6月</button>
-            <button type="button" data-range="1y" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">1年</button>
-            <button type="button" data-range="all" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">全部</button>
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-center rounded-lg bg-[var(--secondary)] p-0.5 text-xs">
+              <button type="button" data-range="3m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">3月</button>
+              <button type="button" data-range="6m" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">6月</button>
+              <button type="button" data-range="1y" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">1年</button>
+              <button type="button" data-range="all" class="ov-range-btn px-2.5 py-1 rounded-md font-medium transition-colors">全部</button>
+            </div>
+            <button type="button" data-zoom-card="ov-chart-card" class="zoom-card-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" title="全屏放大/还原">⤢</button>
           </div>
         </div>
 
@@ -229,12 +258,12 @@ window.__TRACKER_DATA__ = {};
           <span id="ov-hover-text" class="text-[var(--muted-foreground)]">移动光标或按住图表查看每日数值</span>
         </div>
 
-        <div class="relative w-full h-[290px] sm:h-[340px] select-none touch-pan-y">
+        <div class="relative w-full h-[290px] sm:h-[340px] select-none touch-pan-y zoom-canvas-box">
           <canvas id="canvas-overview" class="w-full h-full block cursor-crosshair"></canvas>
         </div>
       </section>
 
-      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <section id="ov-jump-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <button type="button" data-goto-tab="sector_etf" class="text-left rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] p-3.5 transition-colors space-y-1">
           <div class="font-bold text-sm text-[var(--foreground)]">52只宽基与行业/主题 ETF →</div>
           <p class="text-[var(--muted-foreground)]">覆盖半导体、医药、军工、银行、光伏、有色、央企红利、转债等 19 个赛道的实名持仓占比与日度份额流向。</p>
@@ -261,7 +290,10 @@ window.__TRACKER_DATA__ = {};
               对比前 3 日<strong>同一分钟</strong>均量，结合当分涨跌、VWAP 与折溢价方向区分<strong>买方托底脉冲（红柱）</strong>与<strong>卖方降温压盘脉冲（青绿柱）</strong>
             </p>
           </div>
-          <span id="pulse-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums shrink-0">—</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="pulse-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums shrink-0">—</span>
+            <button type="button" data-zoom-card="pulse-card" class="zoom-card-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" title="全屏放大/还原">⤢</button>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -324,7 +356,7 @@ window.__TRACKER_DATA__ = {};
           <span id="pulse-hover-text" class="text-[var(--muted-foreground)]">移动光标查看每分钟成交额、多空方向与共振宽基</span>
         </div>
 
-        <div class="relative w-full h-[290px] sm:h-[330px] select-none touch-pan-y">
+        <div class="relative w-full h-[290px] sm:h-[330px] select-none touch-pan-y zoom-canvas-box">
           <canvas id="canvas-pulse" class="w-full h-full block cursor-crosshair"></canvas>
         </div>
 
@@ -365,7 +397,7 @@ window.__TRACKER_DATA__ = {};
         </div>
       </div>
 
-      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+      <div id="radar-table-card" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-bold">全口径盘中场内护盘雷达（56只国家队监控 ETF · 点击行切换上方分时图）</h2>
@@ -373,7 +405,10 @@ window.__TRACKER_DATA__ = {};
               通过「成交额放量倍数（量比）+ 实时 IOPV 场内折溢价率 + 外盘主动买盘占比」捕捉盘中大资金扫货与套利申购信号
             </p>
           </div>
-          <span id="radar-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="radar-ts-tag" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+            <button type="button" data-zoom-card="radar-table-card" class="zoom-card-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" title="全屏放大/还原">⤢</button>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -387,10 +422,10 @@ window.__TRACKER_DATA__ = {};
             class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs w-44" />
         </div>
 
-        <div class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+        <div id="radar-table-scroll" class="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0 zoom-table-box">
           <table class="w-full text-xs border-collapse tabular-nums whitespace-nowrap">
             <thead>
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right sticky top-0 z-10 bg-[var(--card)]">
                 <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">ETF / 代码</th>
                 <th class="py-2 px-2 font-medium text-left">赛道</th>
                 <th class="py-2 px-2 font-medium">现价</th>
@@ -617,6 +652,7 @@ window.__TRACKER_DATA__ = {};
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
                 <th class="py-2 pr-3 text-left font-medium sticky left-0 bg-[var(--card)]">股票 / 代码</th>
                 <th class="py-2 px-2 font-medium text-left">申万行业</th>
+                <th class="py-2 px-2 font-medium">今日实时</th>
                 <th class="py-2 px-2 font-medium">2026Q3持仓市值(亿)</th>
                 <th class="py-2 px-2 font-medium">较Q2市值变动(亿)</th>
                 <th class="py-2 px-2 font-medium">占流通股比</th>
@@ -640,7 +676,9 @@ window.__TRACKER_DATA__ = {};
 
     <!-- ==================== TAB 6: 期指对冲盘 (FUTURES) ==================== -->
     <section id="panel-futures" class="hidden space-y-3.5 min-w-0">
-      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
+      <div id="fut-basis-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs tabular-nums"></div>
+
+      <div id="fut-chart-card" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-bold">中金所股指期货机构席位净空头走势（中信期货 · IH/IF/IC/IM）</h2>
@@ -648,7 +686,10 @@ window.__TRACKER_DATA__ = {};
               净空头 = 持卖单量 − 持买单量（手）；净空单大幅增加通常对应现货买入后的套期保值需求上升，净空单骤降则偏向纯多敞口释放
             </p>
           </div>
-          <span id="fut-date-badge" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="fut-date-badge" class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] font-medium tabular-nums">—</span>
+            <button type="button" data-zoom-card="fut-chart-card" class="zoom-card-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" title="全屏放大/还原">⤢</button>
+          </div>
         </div>
 
         <div id="fut-legend" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs tabular-nums">
@@ -656,7 +697,7 @@ window.__TRACKER_DATA__ = {};
           <span id="fut-hover-text" class="text-[var(--muted-foreground)]">移动光标查看每日四品种净空头手数</span>
         </div>
 
-        <div class="relative w-full h-[260px] sm:h-[300px] select-none touch-pan-y">
+        <div class="relative w-full h-[260px] sm:h-[300px] select-none touch-pan-y zoom-canvas-box">
           <canvas id="canvas-futures" class="w-full h-full block cursor-crosshair"></canvas>
         </div>
       </div>
@@ -669,6 +710,7 @@ window.__TRACKER_DATA__ = {};
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-right">
                 <th class="py-2 pr-3 text-left font-medium">品种</th>
                 <th class="py-2 px-2.5 font-medium text-left">合约代码</th>
+                <th class="py-2 px-2.5 font-medium">期价 / 基差(年化)</th>
                 <th class="py-2 px-2.5 font-medium">多头持仓(手)</th>
                 <th class="py-2 px-2.5 font-medium">多头增减</th>
                 <th class="py-2 px-2.5 font-medium">空头持仓(手)</th>
@@ -800,10 +842,12 @@ window.__TRACKER_DATA__ = {};
         </div>
       </div>
     </section>
+    </div>
   </div>
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav aria-label="底部导航" class="flex sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--card)] border-t border-[var(--border)] overflow-x-auto whitespace-nowrap py-1.5 px-1 gap-0.5">
+    <button type="button" data-tab="cockpit" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">驾驶舱</button>
     <button type="button" data-tab="overview" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">总览</button>
     <button type="button" data-tab="radar" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">雷达</button>
     <button type="button" data-tab="broad" class="nav-tab flex-1 px-2 py-1 rounded-lg text-xs font-semibold text-center">宽基</button>
@@ -820,10 +864,24 @@ window.__TRACKER_DATA__ = {};
 
     const POLL_SEC = 15;
     const STK_PAGE_SIZE = 40;
+    const STORAGE_KEY = 'nt_tracker_prefs_v1';
+    const TAB_ORDER = ['cockpit', 'overview', 'radar', 'broad', 'macro', 'sector_etf', 'stocks', 'futures', 'methodology'];
+    const FUT_SPOT_KEY = { IH: 'sse50', IF: 'hs300', IC: 'csi500', IM: 'csi1000' };
     const $ = id => document.getElementById(id);
 
+    function loadPrefs() {
+      try {
+        const raw = window.localStorage && localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) { return {}; }
+    }
+    const savedPrefs = loadPrefs();
+    const urlParams = (() => { try { return new URLSearchParams(window.location.search); } catch (_) { return null; } })();
+
     const isStandalone = !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
-    let standaloneDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    let standaloneDark = typeof savedPrefs.standaloneDark === 'boolean'
+      ? savedPrefs.standaloneDark
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     function injectStandaloneTokens() {
       if (!isStandalone) return;
       const s = document.documentElement.style;
@@ -851,18 +909,22 @@ window.__TRACKER_DATA__ = {};
     }
     injectStandaloneTokens();
 
+    const initialTab = (urlParams && urlParams.get('cockpit') === '1')
+      ? 'cockpit'
+      : (TAB_ORDER.includes(savedPrefs.activeTab) ? savedPrefs.activeTab : 'overview');
+
     const state = {
-      activeTab: 'overview',
-      autoPoll: true,
+      activeTab: initialTab,
+      autoPoll: typeof savedPrefs.autoPoll === 'boolean' ? savedPrefs.autoPoll : true,
       countdown: POLL_SEC,
-      pnlRealtime: true,
-      redUp: true,
+      pnlRealtime: typeof savedPrefs.pnlRealtime === 'boolean' ? savedPrefs.pnlRealtime : true,
+      redUp: typeof savedPrefs.redUp === 'boolean' ? savedPrefs.redUp : true,
       sandboxBlocked: false,
-      ovRange: '1y',
-      ovShareKey: 'all6',
-      ovIdxKey: 'cyb',
+      ovRange: ['3m', '6m', '1y', 'all'].includes(savedPrefs.ovRange) ? savedPrefs.ovRange : '1y',
+      ovShareKey: typeof savedPrefs.ovShareKey === 'string' ? savedPrefs.ovShareKey : 'all6',
+      ovIdxKey: typeof savedPrefs.ovIdxKey === 'string' ? savedPrefs.ovIdxKey : 'cyb',
       ovHoverIdx: null,
-      radarScope: 'all',
+      radarScope: ['all', 'broad', 'sector', 'active'].includes(savedPrefs.radarScope) ? savedPrefs.radarScope : 'all',
       radarQuery: '',
       costEtfCode: '510300',
       costHoverIdx: null,
@@ -884,12 +946,77 @@ window.__TRACKER_DATA__ = {};
       pulseDay: null,
       pulseHoverIdx: null,
       pollTicks: 0,
-      sentinelOn: false,
+      sentinelOn: typeof savedPrefs.sentinelOn === 'boolean' ? savedPrefs.sentinelOn : false,
       alertedKeys: new Set(),
+      zoomedCardId: null,
     };
 
-    let rt = RAW.initial_realtime || { etfs: {}, weights: {}, macro: {}, indices: {} };
+    function savePrefs() {
+      try {
+        if (!window.localStorage) return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeTab: state.activeTab,
+          redUp: state.redUp,
+          standaloneDark,
+          autoPoll: state.autoPoll,
+          pnlRealtime: state.pnlRealtime,
+          ovRange: state.ovRange,
+          ovShareKey: state.ovShareKey,
+          ovIdxKey: state.ovIdxKey,
+          radarScope: state.radarScope,
+          sentinelOn: state.sentinelOn,
+        }));
+      } catch (_) {}
+    }
+
+    let rt = {
+      ...(RAW.initial_realtime || { etfs: {}, weights: {}, macro: {}, indices: {} }),
+      stocks: { ...((RAW.initial_realtime && RAW.initial_realtime.weights) || {}) },
+      futures_quotes: { ...((RAW.initial_realtime && RAW.initial_realtime.futures_quotes) || {}) },
+    };
     let model = null;
+    const prevPriceMap = {};
+    let tickFlashMap = {};
+    let tickClearTimer = null;
+    const stockQuoteTs = {};
+    let inFlightStockKey = '';
+    let currentVisibleStockCodes = [];
+
+    function seedPrevPrices() {
+      Object.entries(rt.indices || {}).forEach(([k, q]) => { if (q && q.price > 0) prevPriceMap['idx_' + k] = q.price; });
+      Object.entries(rt.etfs || {}).forEach(([k, q]) => { if (q && q.price > 0) prevPriceMap['etf_' + k] = q.price; });
+      Object.entries(rt.stocks || {}).forEach(([k, q]) => { if (q && q.price > 0) prevPriceMap['stk_' + k] = q.price; });
+    }
+    seedPrevPrices();
+
+    function recordTick(key, newPrice) {
+      if (!(newPrice > 0)) return;
+      const oldPx = prevPriceMap[key];
+      if (oldPx > 0 && Math.abs(newPrice - oldPx) >= 1e-4) {
+        tickFlashMap[key] = newPrice > oldPx ? 1 : -1;
+      }
+      prevPriceMap[key] = newPrice;
+    }
+
+    function scheduleTickClear() {
+      if (tickClearTimer) clearTimeout(tickClearTimer);
+      tickClearTimer = setTimeout(() => { tickFlashMap = {}; }, 700);
+    }
+
+    function tickCls(key) {
+      const d = tickFlashMap[key];
+      if (!d) return '';
+      if (d > 0) return state.redUp ? 'tick-pos' : 'tick-neg';
+      return state.redUp ? 'tick-neg' : 'tick-pos';
+    }
+
+    function stockCodeToSym(code) {
+      const c = String(code || '').trim();
+      if (c.startsWith('6') || c.startsWith('90')) return 'sh' + c;
+      if (c.startsWith('0') || c.startsWith('3') || c.startsWith('20')) return 'sz' + c;
+      if (c.startsWith('92') || c.startsWith('8') || c.startsWith('4')) return 'bj' + c;
+      return 'sh' + c;
+    }
 
     function playSentinelChime(isSell = false) {
       try {
@@ -1256,6 +1383,173 @@ window.__TRACKER_DATA__ = {};
       });
     }
 
+    function parseTencentQuoteSym(sym) {
+      const rawStr = window['v_' + sym];
+      if (!rawStr) return null;
+      if (sym.startsWith('hf_')) {
+        const p = rawStr.split(',');
+        if (p.length < 14) return null;
+        const px = parseFloat(p[0]) || 0, pc = parseFloat(p[7]) || 0;
+        const chg = pc > 0 ? Math.round(((px / pc - 1) * 100) * 100) / 100 : (parseFloat(p[1]) || 0);
+        return { code: sym, name: p[13], price: px, prev_close: pc, chg_pct: chg, quote_time: `${p[12]} ${p[6]}` };
+      }
+      const f = rawStr.split('~');
+      if (sym.startsWith('wh') && f.length >= 14) {
+        const px = parseFloat(f[3]) || 0, dAmt = parseFloat(f[12]) || 0;
+        const pc = px > 0 ? px - dAmt : 0;
+        const chg = pc > 0 ? Math.round((dAmt / pc) * 10000) / 100 : (parseFloat(f[13]) || 0);
+        const ts = (f[5] || '').trim();
+        const qTime = ts.length >= 14 ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}:${ts.slice(12,14)}` : ts;
+        return { code: f[2], name: f[1], price: px, prev_close: pc, chg_pct: chg, quote_time: qTime };
+      }
+      if (f.length < 35) return null;
+      const ts = (f[30] || '').trim();
+      const qTime = ts.length >= 14 && /^\d+$/.test(ts.slice(0, 14))
+        ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}:${ts.slice(12,14)}`
+        : ts;
+      const outer = parseFloat(f[7]) || 0, inner = parseFloat(f[8]) || 0, tot = outer + inner;
+      const vr = (!sym.startsWith('hk') && f[49]) ? parseFloat(f[49]) : null;
+      const prem = (!sym.startsWith('hk') && f.length > 77 && f[77] !== '') ? parseFloat(f[77]) : null;
+      let sig = '常态交投', sigLv = 'normal';
+      if (prem !== null && prem >= 1.5) { sig = `高溢价预警 (+${prem.toFixed(2)}%)`; sigLv = 'strong'; }
+      else if ((vr || 0) >= 1.5 && prem !== null && prem >= 0.03) { sig = '放量溢价 · 疑似扫货'; sigLv = 'strong'; }
+      else if ((vr || 0) >= 1.5 && prem !== null && prem <= -0.08) { sig = '放量折价 · 疑似压盘'; sigLv = 'weak'; }
+      else if ((vr || 0) >= 1.35) { sig = '显著放量 · 资金活跃'; sigLv = 'medium'; }
+      else if (prem !== null && prem >= 0.05) { sig = '场内溢价 · 申购驱动'; sigLv = 'medium'; }
+      else if (prem !== null && prem <= -0.15) { sig = '场内折价 · 抛压偏大'; sigLv = 'weak'; }
+      const amtRaw = parseFloat(f[37]) || 0;
+      const amtYi = sym.startsWith('hk') ? Math.round((amtRaw / 1e8) * 100) / 100 : Math.round((amtRaw / 10000) * 100) / 100;
+      return {
+        code: f[2], name: f[1], price: parseFloat(f[3]) || 0, prev_close: parseFloat(f[4]) || 0,
+        chg_pct: parseFloat(f[32]) || 0, amount_yi: amtYi,
+        vol_ratio: vr, vwap: f[51] ? parseFloat(f[51]) : null, premium_pct: prem,
+        iopv: (!sym.startsWith('hk') && f.length > 78 && f[78] !== '') ? parseFloat(f[78]) : null,
+        buy_ratio_pct: tot > 0 ? Math.round((outer / tot) * 1000) / 10 : null,
+        quote_time: qTime, signal: sig, signal_level: sigLv
+      };
+    }
+
+    async function ensureStockQuotes(codes, force = false) {
+      if (state.sandboxBlocked || !Array.isArray(codes) || !codes.length) return false;
+      const now = Date.now();
+      const uniq = Array.from(new Set(codes.filter(Boolean))).slice(0, 45);
+      const need = uniq.filter(c => {
+        if (force) return true;
+        const ts = stockQuoteTs[c] || 0;
+        return !rt.stocks?.[c] || (now - ts > 60000);
+      });
+      if (!need.length) return false;
+      const batchKey = need.join(',');
+      if (inFlightStockKey === batchKey) return false;
+      inFlightStockKey = batchKey;
+      try {
+        const syms = need.map(stockCodeToSym);
+        const ok = await loadJsonpBatch(syms);
+        if (!ok) return false;
+        let updated = 0;
+        need.forEach((c, idx) => {
+          const q = parseTencentQuoteSym(syms[idx]);
+          if (q && q.price > 0) {
+            recordTick('stk_' + c, q.price);
+            if (!rt.stocks) rt.stocks = {};
+            rt.stocks[c] = q;
+            stockQuoteTs[c] = Date.now();
+            updated++;
+          }
+        });
+        if (updated > 0) {
+          scheduleTickClear();
+          if (state.activeTab === 'stocks') renderStocksTab(true);
+          else if (state.activeTab === 'macro') renderMacroTab(true);
+        }
+        return updated > 0;
+      } finally {
+        if (inFlightStockKey === batchKey) inFlightStockKey = '';
+      }
+    }
+
+    function pollEastmoneyDerivatives() {
+      if (state.sandboxBlocked) return Promise.resolve(false);
+      const contractsMap = RAW.futures?.latest?.contracts || {};
+      const secids = [];
+      Object.values(contractsMap).forEach(cs => {
+        (cs || []).forEach(c => { if (c && c[0]) secids.push(`220.${c[0]}`); });
+      });
+      secids.push('171.US10Y');
+      const cbName = `__emDeriv_${Date.now()}_${Math.floor(Math.random() * 1e5)}`;
+      return new Promise(resolve => {
+        let done = false;
+        const script = document.createElement('script');
+        const finish = ok => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          resolve(ok);
+        };
+        const timer = setTimeout(() => finish(false), 5000);
+        window[cbName] = res => {
+          try {
+            const diff = res?.data?.diff || [];
+            const items = Array.isArray(diff) ? diff : Object.values(diff);
+            let cnt = 0;
+            items.forEach(it => {
+              if (!it || typeof it !== 'object') return;
+              const code = String(it.f12 || '').trim();
+              const px = parseFloat(it.f2);
+              if (!code || !Number.isFinite(px) || px <= 0) return;
+              const pc = parseFloat(it.f18), chgPct = parseFloat(it.f3), chgPts = parseFloat(it.f4);
+              if (code === 'US10Y') {
+                if (!rt.macro) rt.macro = {};
+                rt.macro.us10y = {
+                  code: 'US10Y', name: '10Y美债收益率',
+                  price: Math.round(px * 1000) / 1000,
+                  prev_close: Number.isFinite(pc) ? Math.round(pc * 1000) / 1000 : null,
+                  chg_pct: Number.isFinite(chgPct) ? Math.round(chgPct * 100) / 100 : null,
+                  chg_pts: Number.isFinite(chgPts) ? Math.round(chgPts * 1000) / 1000 : null,
+                };
+                cnt++;
+              } else {
+                if (!rt.futures_quotes) rt.futures_quotes = {};
+                rt.futures_quotes[code] = {
+                  code,
+                  price: Math.round(px * 100) / 100,
+                  prev_close: Number.isFinite(pc) ? Math.round(pc * 100) / 100 : null,
+                  chg_pct: Number.isFinite(chgPct) ? Math.round(chgPct * 100) / 100 : null,
+                  chg_pts: Number.isFinite(chgPts) ? Math.round(chgPts * 100) / 100 : null,
+                };
+                cnt++;
+              }
+            });
+            finish(cnt > 0);
+          } catch (_) {
+            finish(false);
+          }
+        };
+        script.onerror = () => finish(false);
+        script.src = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=${encodeURIComponent(secids.join(','))}&fields=f2,f3,f4,f12,f14,f18&cb=${cbName}&_t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    function estimateCffexDaysToExpiry(contractCode, refDateStr) {
+      const m = String(contractCode || '').match(/^[A-Z]+(\d{2})(\d{2})$/);
+      if (!m) return 30;
+      const yr = 2000 + parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10); // 1-12
+      const firstDow = new Date(Date.UTC(yr, mo - 1, 1)).getUTCDay();
+      const firstFri = 1 + ((5 - firstDow + 7) % 7);
+      const thirdFri = firstFri + 14;
+      const expMs = Date.UTC(yr, mo - 1, thirdFri);
+      const refIso = (refDateStr || '').slice(0, 10);
+      const rm = refIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const refMs = rm
+        ? Date.UTC(parseInt(rm[1], 10), parseInt(rm[2], 10) - 1, parseInt(rm[3], 10))
+        : Date.now();
+      return Math.max(1, Math.ceil((expMs - refMs) / 86400000));
+    }
+
     async function pollAllRealtimeQuotes() {
       const etfMap = new Map();
       allMonitoredEtfs.forEach(e => etfMap.set(e.code, `${e.exch}${e.code}`));
@@ -1280,65 +1574,53 @@ window.__TRACKER_DATA__ = {};
 
       let latestQt = '';
       const parseSym = sym => {
-        const rawStr = window['v_' + sym];
-        if (!rawStr) return null;
-        if (sym.startsWith('hf_')) {
-          const p = rawStr.split(',');
-          if (p.length < 14) return null;
-          const px = parseFloat(p[0]) || 0, pc = parseFloat(p[7]) || 0;
-          const chg = pc > 0 ? Math.round(((px / pc - 1) * 100) * 100) / 100 : (parseFloat(p[1]) || 0);
-          return { code: sym, name: p[13], price: px, prev_close: pc, chg_pct: chg, quote_time: `${p[12]} ${p[6]}` };
+        const q = parseTencentQuoteSym(sym);
+        if (q && !sym.startsWith('hk') && !sym.startsWith('hf_') && !sym.startsWith('wh') && q.quote_time > latestQt) {
+          latestQt = q.quote_time;
         }
-        const f = rawStr.split('~');
-        if (sym.startsWith('wh') && f.length >= 14) {
-          const px = parseFloat(f[3]) || 0, dAmt = parseFloat(f[12]) || 0;
-          const pc = px > 0 ? px - dAmt : 0;
-          const chg = pc > 0 ? Math.round((dAmt / pc) * 10000) / 100 : (parseFloat(f[13]) || 0);
-          const ts = (f[5] || '').trim();
-          const qTime = ts.length >= 14 ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}:${ts.slice(12,14)}` : ts;
-          return { code: f[2], name: f[1], price: px, prev_close: pc, chg_pct: chg, quote_time: qTime };
-        }
-        if (f.length < 35) return null;
-        const ts = (f[30] || '').trim();
-        const qTime = ts.length >= 14 ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}:${ts.slice(12,14)}` : ts;
-        if (!sym.startsWith('hk') && qTime > latestQt) latestQt = qTime;
-        const outer = parseFloat(f[7]) || 0, inner = parseFloat(f[8]) || 0, tot = outer + inner;
-        const vr = (!sym.startsWith('hk') && f[49]) ? parseFloat(f[49]) : null;
-        const prem = (!sym.startsWith('hk') && f.length > 77 && f[77] !== '') ? parseFloat(f[77]) : null;
-        let sig = '常态交投', sigLv = 'normal';
-        if (prem !== null && prem >= 1.5) { sig = `高溢价预警 (+${prem.toFixed(2)}%)`; sigLv = 'strong'; }
-        else if ((vr || 0) >= 1.5 && prem !== null && prem >= 0.03) { sig = '放量溢价 · 疑似扫货'; sigLv = 'strong'; }
-        else if ((vr || 0) >= 1.5 && prem !== null && prem <= -0.08) { sig = '放量折价 · 疑似压盘'; sigLv = 'weak'; }
-        else if ((vr || 0) >= 1.35) { sig = '显著放量 · 资金活跃'; sigLv = 'medium'; }
-        else if (prem !== null && prem >= 0.05) { sig = '场内溢价 · 申购驱动'; sigLv = 'medium'; }
-        else if (prem !== null && prem <= -0.15) { sig = '场内折价 · 抛压偏大'; sigLv = 'weak'; }
-        const amtRaw = parseFloat(f[37]) || 0;
-        const amtYi = sym.startsWith('hk') ? Math.round((amtRaw / 1e8) * 100) / 100 : Math.round((amtRaw / 10000) * 100) / 100;
-        return {
-          code: f[2], name: f[1], price: parseFloat(f[3]) || 0, prev_close: parseFloat(f[4]) || 0,
-          chg_pct: parseFloat(f[32]) || 0, amount_yi: amtYi,
-          vol_ratio: vr, vwap: f[51] ? parseFloat(f[51]) : null, premium_pct: prem,
-          iopv: (!sym.startsWith('hk') && f.length > 78 && f[78] !== '') ? parseFloat(f[78]) : null,
-          buy_ratio_pct: tot > 0 ? Math.round((outer / tot) * 1000) / 10 : null,
-          quote_time: qTime, signal: sig, signal_level: sigLv
-        };
+        return q;
       };
 
       const etfs = {};
-      etfMap.forEach((sym, code) => { const q = parseSym(sym); if (q) etfs[code] = q; });
+      etfMap.forEach((sym, code) => {
+        const q = parseSym(sym);
+        if (q) { recordTick('etf_' + code, q.price); etfs[code] = q; }
+      });
       const weights = {};
-      (RAW.spot_weights_meta || []).forEach(w => { const q = parseSym(`${w.exch}${w.code}`); if (q) weights[w.code] = q; });
-      const macro = {};
+      (RAW.spot_weights_meta || []).forEach(w => {
+        const q = parseSym(`${w.exch}${w.code}`);
+        if (q) {
+          recordTick('stk_' + w.code, q.price);
+          weights[w.code] = q;
+          if (!rt.stocks) rt.stocks = {};
+          rt.stocks[w.code] = q;
+          stockQuoteTs[w.code] = Date.now();
+        }
+      });
+      const macro = { ...(rt.macro?.us10y ? { us10y: rt.macro.us10y } : {}) };
       (RAW.global_macro_meta || []).forEach(g => { const q = parseSym(g.sym); if (q) macro[g.key] = q; });
       const indices = {};
-      RAW.idx_meta.forEach(m => { const q = parseSym(m.symbol); if (q) indices[m.key] = q; });
+      RAW.idx_meta.forEach(m => {
+        const q = parseSym(m.symbol);
+        if (q) { recordTick('idx_' + m.key, q.price); indices[m.key] = q; }
+      });
       const gz = parseSym('sz399303');
       if (gz) indices.gz2000 = gz;
 
       if (Object.keys(etfs).length > 0) {
         state.sandboxBlocked = false;
         $('sandbox-tip')?.classList.add('hidden');
-        rt = { quote_time: latestQt || rt.quote_time, market_status: '实时直连中', etfs, weights, macro, indices };
+        rt = {
+          quote_time: latestQt || rt.quote_time,
+          market_status: '实时直连中',
+          etfs,
+          weights,
+          macro,
+          indices,
+          stocks: { ...(rt.stocks || {}), ...weights },
+          futures_quotes: rt.futures_quotes || {},
+        };
+        scheduleTickClear();
         checkSentinelAlerts();
       }
       return true;
@@ -1468,6 +1750,58 @@ window.__TRACKER_DATA__ = {};
       return 0;
     }
 
+    function renderLineSparkSvg(seriesArr, livePrice, chgPct) {
+      const pts = (seriesArr || []).filter(v => v != null && v > 0).slice(-20);
+      if (livePrice > 0) {
+        if (pts.length) pts[pts.length - 1] = livePrice;
+        else pts.push(livePrice);
+      }
+      if (pts.length < 2) return '';
+      const w = 54, h = 18, pad = 2;
+      let mn = Math.min(...pts), mx = Math.max(...pts);
+      if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
+      const pal = getThemePalette();
+      const col = chgPct > 1e-6 ? pal.upCol : chgPct < -1e-6 ? pal.downCol : pal.muted;
+      const coords = pts.map((v, i) => {
+        const x = pad + (i / (pts.length - 1)) * (w - pad * 2);
+        const y = pad + (1 - (v - mn) / (mx - mn)) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const last = coords[coords.length - 1].split(',');
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="shrink-0 overflow-visible" aria-hidden="true"><polyline fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="${coords.join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="1.8" fill="${col}"/></svg>`;
+    }
+
+    function getCore20dFlowsFallback(code) {
+      const sh = RAW.etf_shares?.[code];
+      const px = RAW.etf_prices?.[code];
+      if (!sh || !px || sh.length < 2) return [];
+      const out = [];
+      for (let i = Math.max(1, sh.length - 20); i < sh.length; i++) {
+        out.push(Math.round((sh[i] - sh[i - 1]) * px[i] * 10) / 10);
+      }
+      return out;
+    }
+
+    function renderFlowSparkSvg(flows, fallbackCode = null) {
+      const arr = (Array.isArray(flows) && flows.length >= 2) ? flows.slice(-20) : (fallbackCode ? getCore20dFlowsFallback(fallbackCode) : []);
+      if (!arr.length) return '';
+      const maxAbs = Math.max(...arr.map(v => Math.abs(v || 0)), 0.01);
+      const w = 48, h = 14, mid = h / 2;
+      const pal = getThemePalette();
+      const step = w / arr.length;
+      const bw = Math.max(1.2, step - 0.7);
+      const bars = arr.map((v, i) => {
+        const val = v || 0;
+        if (Math.abs(val) < 1e-4) return '';
+        const bh = Math.max(1, (Math.abs(val) / maxAbs) * (mid - 1));
+        const x = (i * step).toFixed(1);
+        const y = (val >= 0 ? mid - bh : mid).toFixed(1);
+        const col = val >= 0 ? pal.upCol : pal.downCol;
+        return `<rect x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.88"/>`;
+      }).join('');
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="inline-block align-middle shrink-0" aria-hidden="true"><line x1="0" y1="${mid}" x2="${w}" y2="${mid}" stroke="${pal.border}" stroke-width="0.7"/>${bars}</svg>`;
+    }
+
     function renderHeaderAndStrip() {
       $('share-date-label').textContent = `ETF份额 ${model.dates[model.N - 1]}`;
       $('stock-date-label').textContent = `个股 ${RAW.stocks_q3?.report_date || '2026-09-30'}`;
@@ -1484,13 +1818,17 @@ window.__TRACKER_DATA__ = {};
         $('index-strip').innerHTML = RAW.idx_meta.map(m => {
           const q = rt.indices[m.key];
           if (!q) return '';
+          const spark = renderLineSparkSvg(RAW.indices?.[m.key], q.price, q.chg_pct);
           return `
-            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2.5 py-2">
+            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2.5 py-2 ${tickCls('idx_' + m.key)}">
               <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
                 <span>${m.label}</span>
                 <span class="font-semibold ${signCls(q.chg_pct)}">${fmtNum(q.chg_pct, 2, true)}%</span>
               </div>
-              <div class="text-sm font-bold mt-0.5 ${signCls(q.chg_pct)}">${fmtNum(q.price, 2)}</div>
+              <div class="flex items-end justify-between gap-1 mt-0.5">
+                <span class="text-sm font-bold ${signCls(q.chg_pct)}">${fmtNum(q.price, 2)}</span>
+                ${spark}
+              </div>
             </div>
           `;
         }).join('');
@@ -1499,17 +1837,19 @@ window.__TRACKER_DATA__ = {};
       const mac = rt.macro || {};
       const sc = computeScissorsMetrics();
       const macItems = [
-        { k: 'xau', lbl: '伦敦金', dec: 1, pre: '$' },
-        { k: 'brent', lbl: '布伦特油', dec: 2, pre: '$' },
-        { k: 'usdcny', lbl: 'USD/CNY', dec: 4, pre: '' },
-        { k: 'hstech', lbl: '恒生科技', dec: 0, pre: '' },
+        { k: 'xau', lbl: '伦敦金', dec: 1, pre: '$', suf: '' },
+        { k: 'brent', lbl: '布伦特油', dec: 2, pre: '$', suf: '' },
+        { k: 'usdcny', lbl: 'USD/CNY', dec: 4, pre: '', suf: '' },
+        { k: 'hstech', lbl: '恒生科技', dec: 0, pre: '', suf: '' },
+        ...(mac.us10y?.price > 0 ? [{ k: 'us10y', lbl: '10Y美债', dec: 2, pre: '', suf: '%' }] : []),
       ].map(it => {
         const q = mac[it.k];
         if (!q || !q.price) return '';
+        const chgHtml = q.chg_pct != null ? `<span class="${signCls(q.chg_pct)} font-semibold">${fmtNum(q.chg_pct, 2, true)}%</span>` : '';
         return `<button type="button" data-goto-tab="macro" class="inline-flex items-center gap-1 hover:opacity-80">
           <span class="text-[var(--muted-foreground)]">${it.lbl}</span>
-          <strong class="text-[var(--foreground)]">${it.pre}${fmtNum(q.price, it.dec)}</strong>
-          <span class="${signCls(q.chg_pct)} font-semibold">${fmtNum(q.chg_pct, 2, true)}%</span>
+          <strong class="text-[var(--foreground)]">${it.pre}${fmtNum(q.price, it.dec)}${it.suf}</strong>
+          ${chgHtml}
         </button>`;
       }).filter(Boolean).join('<span class="text-[var(--border)]">|</span>');
 
@@ -1525,7 +1865,7 @@ window.__TRACKER_DATA__ = {};
             <span class="${scBadgeCls}">${sc.label}（权重 ${fmtNum(sc.weightAvg, 2, true)}% vs 小盘 ${fmtNum(sc.smallChg, 2, true)}%）→</span>
           </button>
         `;
-        stripEl.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.gotoTab; syncUI(); }));
+        stripEl.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.gotoTab; savePrefs(); syncUI(); }));
       }
     }
 
@@ -1914,7 +2254,7 @@ window.__TRACKER_DATA__ = {};
               <div class="text-xs text-[var(--muted-foreground)]">${r.code}</div>
             </td>
             <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${r.industry}</td>
-            <td class="py-2 px-2 font-bold ${signCls(q.chg_pct)}">${fmtNum(q.price, 3)}</td>
+            <td class="py-2 px-2 font-bold ${signCls(q.chg_pct)} ${tickCls('etf_' + r.code)}">${fmtNum(q.price, 3)}</td>
             <td class="py-2 px-2 font-bold ${signCls(q.chg_pct)}">${fmtNum(q.chg_pct, 2, true)}%</td>
             <td class="py-2 px-2">${q.iopv ? fmtNum(q.iopv, 4) : '—'}</td>
             <td class="py-2 px-2 font-semibold ${prem != null ? signCls(prem) : 'text-[var(--muted-foreground)]'}">${prem != null ? fmtNum(prem, 2, true) + '%' : '—'}</td>
@@ -2002,7 +2342,9 @@ window.__TRACKER_DATA__ = {};
           <td class="py-2 px-2 font-medium ${signCls(e.chg_1d_sh)}">${fmtNum(e.chg_1d_sh, 2, true)}</td>
           <td class="py-2 px-2 font-semibold ${signCls(e.flow_1d_yi)}">${fmtNum(e.flow_1d_yi, 1, true)}</td>
           <td class="py-2 px-2 ${signCls(e.flow_5d_yi)}">${fmtNum(e.flow_5d_yi, 1, true)}</td>
-          <td class="py-2 px-2 ${signCls(e.flow_20d_yi)}">${fmtNum(e.flow_20d_yi, 1, true)}</td>
+          <td class="py-2 px-2 ${signCls(e.flow_20d_yi)}">
+            <span class="inline-flex items-center justify-end gap-1.5">${renderFlowSparkSvg(e.flows_20d, e.code)}<span>${fmtNum(e.flow_20d_yi, 1, true)}</span></span>
+          </td>
           <td class="py-2 pl-2 text-left text-[var(--muted-foreground)]">${e.note}</td>
         </tr>
       `).join('');
@@ -2100,7 +2442,9 @@ window.__TRACKER_DATA__ = {};
             <td class="py-2.5 px-2 ${signCls(r.delta_ratio)}">${fmtNum(r.delta_ratio, 2, true)}%</td>
             <td class="py-2.5 px-2">${fmtNum(r.cur_sh_yi, 2)}</td>
             <td class="py-2.5 px-2 font-medium ${signCls(r.flow_1d_yi)}">${fmtNum(r.flow_1d_yi, 1, true)}</td>
-            <td class="py-2.5 px-2 ${signCls(r.flow_20d_yi)}">${fmtNum(r.flow_20d_yi, 1, true)}</td>
+            <td class="py-2.5 px-2 ${signCls(r.flow_20d_yi)}">
+              <span class="inline-flex items-center justify-end gap-1.5">${renderFlowSparkSvg(r.flows_20d, r.code)}<span>${fmtNum(r.flow_20d_yi, 1, true)}</span></span>
+            </td>
             <td class="py-2.5 pl-2 text-left text-[var(--muted-foreground)]">${grps} ${isExp ? '▾' : '▸'}</td>
           </tr>
           ${detailHtml}
@@ -2113,7 +2457,7 @@ window.__TRACKER_DATA__ = {};
       }));
     }
 
-    function renderStocksTab() {
+    function renderStocksTab(skipFetch = false) {
       const sq = RAW.stocks_q3 || { groups: [], industries: [], stocks: [] };
       const grpItems = [{ group: 'all', mv_yi: sq.total_mv_yi, num_stocks: sq.num_stocks }, ...sq.groups];
       $('stk-group-cards').innerHTML = grpItems.map(g => {
@@ -2177,9 +2521,15 @@ window.__TRACKER_DATA__ = {};
       if (state.stkPage > maxPage) state.stkPage = maxPage;
       const start = (state.stkPage - 1) * STK_PAGE_SIZE;
       const pageItems = filtered.slice(start, start + STK_PAGE_SIZE);
+      currentVisibleStockCodes = pageItems.map(s => s[0]);
+
+      const pageChgs = pageItems.map(s => rt.stocks?.[s[0]]?.chg_pct).filter(v => v != null && Number.isFinite(v));
+      const avgChgHtml = pageChgs.length
+        ? ` · 本页实时均值 <span class="${signCls(pageChgs.reduce((a, b) => a + b, 0) / pageChgs.length)}">${fmtNum(pageChgs.reduce((a, b) => a + b, 0) / pageChgs.length, 2, true)}%</span>`
+        : '';
 
       const filtMv = filtered.reduce((a, s) => a + s[3], 0);
-      $('stk-count-badge').textContent = `命中 ${total} 只个股 · 合计 ${fmtNum(filtMv, 1)} 亿元`;
+      $('stk-count-badge').innerHTML = `命中 ${total} 只个股 · 合计 ${fmtNum(filtMv, 1)} 亿元${avgChgHtml}`;
       $('stk-page-info').textContent = `第 ${state.stkPage} / ${maxPage} 页（共 ${total} 只）`;
       $('btn-stk-prev').disabled = state.stkPage <= 1;
       $('btn-stk-next').disabled = state.stkPage >= maxPage;
@@ -2187,6 +2537,10 @@ window.__TRACKER_DATA__ = {};
       $('stk-tbody').innerHTML = pageItems.map(s => {
         const [code, name, ind, mv, mvPrev, ratio, domAct, holders] = s;
         const mvDiff = mv - mvPrev;
+        const sqLive = rt.stocks?.[code];
+        const liveCell = sqLive && sqLive.price > 0
+          ? `<span class="font-bold ${signCls(sqLive.chg_pct)}">${fmtNum(sqLive.price, 2)}</span> <span class="text-[11px] font-semibold ${signCls(sqLive.chg_pct)}">${fmtNum(sqLive.chg_pct, 2, true)}%</span>`
+          : `<span class="text-[var(--muted-foreground)]">${state.sandboxBlocked ? '—' : '…'}</span>`;
         const actBadgeCls = domAct === '新进' ? 'text-[var(--error)] font-bold'
           : domAct === '增持' ? 'text-[var(--warning)] font-semibold'
           : domAct === '减持' ? 'text-[var(--success)] font-medium'
@@ -2196,7 +2550,7 @@ window.__TRACKER_DATA__ = {};
 
         const expRow = isExp ? `
           <tr class="bg-[var(--secondary)]">
-            <td colspan="7" class="p-3 text-left whitespace-normal">
+            <td colspan="8" class="p-3 text-left whitespace-normal">
               <div class="text-xs font-semibold mb-1.5">${name} (${code}) 2026Q3 前十大流通股东中国家队席位明细：</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 ${holders.map(h => {
@@ -2221,6 +2575,7 @@ window.__TRACKER_DATA__ = {};
               <span class="text-[var(--muted-foreground)] ml-1">${code}</span>
             </td>
             <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${ind}</td>
+            <td class="py-2 px-2 ${tickCls('stk_' + code)}">${liveCell}</td>
             <td class="py-2 px-2 font-bold">${fmtNum(mv, 2)}</td>
             <td class="py-2 px-2 ${signCls(mvDiff)}">${fmtNum(mvDiff, 2, true)}</td>
             <td class="py-2 px-2">${fmtNum(ratio, 2)}%</td>
@@ -2233,13 +2588,18 @@ window.__TRACKER_DATA__ = {};
 
       document.querySelectorAll('.stk-row').forEach(tr => tr.addEventListener('click', () => {
         state.expandedStk = state.expandedStk === tr.dataset.scode ? null : tr.dataset.scode;
-        renderStocksTab();
+        renderStocksTab(true);
       }));
+
+      if (!skipFetch && state.activeTab === 'stocks' && currentVisibleStockCodes.length) {
+        ensureStockQuotes(currentVisibleStockCodes, false);
+      }
     }
 
     function renderFuturesTab() {
       const fut = RAW.futures;
       if (!fut || !fut.dates || !fut.dates.length) return;
+      const refDate = (rt.quote_time || '').slice(0, 10) || fut.latest?.date || fut.dates[fut.dates.length - 1];
       $('fut-date-badge').textContent = `中金所盘后持仓截至：${fut.latest?.date || fut.dates[fut.dates.length - 1]}`;
 
       const pal = getThemePalette();
@@ -2251,6 +2611,59 @@ window.__TRACKER_DATA__ = {};
         </span>
       `).join('');
 
+      const fQuotes = rt.futures_quotes || {};
+      const calcBasis = (prod, contractCode) => {
+        const fq = fQuotes[contractCode];
+        const spot = getValIdx(FUT_SPOT_KEY[prod], true);
+        if (!fq || !(fq.price > 0) || !(spot > 0)) return null;
+        const basis = fq.price - spot;
+        const days = estimateCffexDaysToExpiry(contractCode, refDate);
+        const annPct = (basis / spot) * (365 / days) * 100;
+        return { price: fq.price, chgPct: fq.chg_pct, spot, basis, days, annPct };
+      };
+
+      const basisEl = $('fut-basis-strip');
+      if (basisEl) {
+        basisEl.innerHTML = prods.map(p => {
+          const cs = fut.latest?.contracts?.[p] || [];
+          let mainC = cs[0]?.[0] || '';
+          let bestOi = -1;
+          cs.forEach(c => {
+            const oi = (c[1] || 0) + (c[3] || 0);
+            if (oi > bestOi) { bestOi = oi; mainC = c[0]; }
+          });
+          const b = mainC ? calcBasis(p, mainC) : null;
+          if (!b) {
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3">
+                <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+                  <span class="font-semibold text-[var(--foreground)]">${p} ${fut.names?.[p] || ''}</span>
+                  <span>${mainC || '—'}</span>
+                </div>
+                <div class="text-sm font-bold mt-1 text-[var(--muted-foreground)]">基差等待盘口</div>
+                <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">现货 ${fmtNum(getValIdx(FUT_SPOT_KEY[p], true), 1)} 点</div>
+              </div>
+            `;
+          }
+          let tag = '平水 / 微贴水', tagCls = 'text-[var(--muted-foreground)]';
+          if (b.annPct <= -6) { tag = '深度贴水 · 对冲成本高'; tagCls = 'text-[var(--success)] font-semibold'; }
+          else if (b.annPct >= 1) { tag = '期指升水 · 偏多/套保友好'; tagCls = 'text-[var(--error)] font-semibold'; }
+          return `
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-[var(--foreground)]">${p} 主力 ${mainC}</span>
+                <span class="text-[11px] ${tagCls}">${tag}</span>
+              </div>
+              <div class="mt-1 flex items-baseline justify-between gap-1">
+                <span class="text-base font-bold ${signCls(b.basis)}">${fmtNum(b.basis, 1, true)} 点</span>
+                <span class="text-xs font-semibold ${signCls(b.annPct)}">年化 ${fmtNum(b.annPct, 1, true)}%</span>
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">期价 ${fmtNum(b.price, 1)} vs 现货 ${fmtNum(b.spot, 1)} · 剩 ${b.days} 天</div>
+            </div>
+          `;
+        }).join('');
+      }
+
       let tbodyHtml = '', tot = [0, 0, 0, 0];
       prods.forEach(p => {
         const cs = fut.latest?.contracts?.[p] || [];
@@ -2258,10 +2671,15 @@ window.__TRACKER_DATA__ = {};
         cs.forEach(c => {
           sub[0] += c[1]; sub[1] += c[2]; sub[2] += c[3]; sub[3] += c[4];
           const ns = c[3] - c[1], nsChg = c[4] - c[2];
+          const b = calcBasis(p, c[0]);
+          const basisCell = b
+            ? `<span class="font-semibold text-[var(--foreground)]">${fmtNum(b.price, 1)}</span> <span class="${signCls(b.basis)}">${fmtNum(b.basis, 1, true)} (${fmtNum(b.annPct, 1, true)}%)</span>`
+            : '<span class="text-[var(--muted-foreground)]">—</span>';
           tbodyHtml += `
             <tr class="text-right">
               <td class="py-2 pr-3 text-left text-[var(--muted-foreground)]">${p}</td>
               <td class="py-2 px-2.5 text-left font-medium">${c[0]}</td>
+              <td class="py-2 px-2.5">${basisCell}</td>
               <td class="py-2 px-2.5">${c[1].toLocaleString()}</td>
               <td class="py-2 px-2.5 ${signCls(c[2])}">${fmtNum(c[2], 0, true)}</td>
               <td class="py-2 px-2.5">${c[3].toLocaleString()}</td>
@@ -2277,6 +2695,7 @@ window.__TRACKER_DATA__ = {};
           <tr class="bg-[var(--secondary)] font-semibold text-right">
             <td class="py-2 pr-3 text-left">${p} ${fut.names?.[p] || ''}</td>
             <td class="py-2 px-2.5 text-left">品种小计</td>
+            <td class="py-2 px-2.5 text-[var(--muted-foreground)]">现货 ${fmtNum(getValIdx(FUT_SPOT_KEY[p], true), 1)}</td>
             <td class="py-2 px-2.5">${sub[0].toLocaleString()}</td>
             <td class="py-2 px-2.5 ${signCls(sub[1])}">${fmtNum(sub[1], 0, true)}</td>
             <td class="py-2 px-2.5">${sub[2].toLocaleString()}</td>
@@ -2290,7 +2709,7 @@ window.__TRACKER_DATA__ = {};
       const totNs = tot[2] - tot[0], totNsChg = tot[3] - tot[1];
       $('fut-tfoot').innerHTML = `
         <tr class="text-right">
-          <td colspan="2" class="py-2.5 pr-3 text-left">四大期指品种合计（${fut.member}席位）</td>
+          <td colspan="3" class="py-2.5 pr-3 text-left">四大期指品种合计（${fut.member}席位）</td>
           <td class="py-2.5 px-2.5">${tot[0].toLocaleString()}</td>
           <td class="py-2.5 px-2.5 ${signCls(tot[1])}">${fmtNum(tot[1], 0, true)}</td>
           <td class="py-2.5 px-2.5">${tot[2].toLocaleString()}</td>
@@ -2317,7 +2736,7 @@ window.__TRACKER_DATA__ = {};
 
     function drawOverviewChart() {
       const canvas = $('canvas-overview');
-      if (!canvas || state.activeTab !== 'overview') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const { ctx, w, h } = setupCanvas(canvas);
       const pal = getThemePalette();
       const { N, dates, totShares, dailyNetFlow } = model;
@@ -2408,7 +2827,7 @@ window.__TRACKER_DATA__ = {};
 
     function drawCostChart() {
       const canvas = $('canvas-cost');
-      if (!canvas || state.activeTab !== 'broad') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const { ctx, w, h } = setupCanvas(canvas);
       const pal = getThemePalette();
       const c = state.costEtfCode, pxArr = RAW.etf_prices[c], cArr = model.costLineSeries[c];
@@ -2465,7 +2884,7 @@ window.__TRACKER_DATA__ = {};
 
     function drawCashChart() {
       const canvas = $('canvas-cash');
-      if (!canvas || state.activeTab !== 'broad') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const { ctx, w, h } = setupCanvas(canvas);
       const pal = getThemePalette();
       const sIdx = model.idx0, N = model.N, len = N - sIdx;
@@ -2514,7 +2933,7 @@ window.__TRACKER_DATA__ = {};
 
     function drawFuturesChart() {
       const canvas = $('canvas-futures');
-      if (!canvas || state.activeTab !== 'futures') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const fut = RAW.futures;
       if (!fut || !fut.dates || !fut.dates.length) return;
       const { ctx, w, h } = setupCanvas(canvas);
@@ -2580,7 +2999,7 @@ window.__TRACKER_DATA__ = {};
 
     function drawPulseChart() {
       const canvas = $('canvas-pulse');
-      if (!canvas || state.activeTab !== 'radar') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const { ctx, w, h } = setupCanvas(canvas);
       const pal = getThemePalette();
       const cs = getComputedStyle(document.documentElement);
@@ -2771,7 +3190,7 @@ window.__TRACKER_DATA__ = {};
       }
     }
 
-    function renderMacroTab() {
+    function renderMacroTab(skipFetch = false) {
       const gMeta = RAW.global_macro_meta || [];
       const mac = rt.macro || {};
       $('macro-global-cards').innerHTML = gMeta.map(g => {
@@ -2862,10 +3281,10 @@ window.__TRACKER_DATA__ = {};
       const resStocks = (RAW.stocks_q3?.stocks || []).filter(s => resInds.has(s[2])).slice(0, 18);
       $('res-stk-tbody').innerHTML = resStocks.map(s => {
         const [code, name, ind, mvYi, mvChgYi, ratio, act, holders] = s;
-        const wq = rt.weights?.[code];
-        const rtTxt = wq && wq.chg_pct != null
+        const wq = rt.stocks?.[code] || rt.weights?.[code];
+        const rtTxt = wq && wq.price > 0
           ? `<span class="font-bold ${signCls(wq.chg_pct)}">${fmtNum(wq.price, 2)} (${fmtNum(wq.chg_pct, 2, true)}%)</span>`
-          : '<span class="text-[var(--muted-foreground)]">季报持仓</span>';
+          : `<span class="text-[var(--muted-foreground)]">${state.sandboxBlocked ? '季报持仓' : '拉取中…'}</span>`;
         const grps = Array.from(new Set((holders || []).map(h => h[0]))).join(' / ');
         const actCls = act === '新进' || act === '增持' ? 'text-[var(--error)] font-semibold' : act === '减持' ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]';
         return `
@@ -2875,7 +3294,7 @@ window.__TRACKER_DATA__ = {};
               <span class="text-[var(--muted-foreground)] ml-1">${code}</span>
             </td>
             <td class="py-2 px-2 text-left text-[var(--muted-foreground)]">${ind}</td>
-            <td class="py-2 px-2">${rtTxt}</td>
+            <td class="py-2 px-2 ${tickCls('stk_' + code)}">${rtTxt}</td>
             <td class="py-2 px-2 font-bold">${fmtNum(mvYi, 2)}</td>
             <td class="py-2 px-2 ${signCls(mvChgYi)}">${fmtNum(mvChgYi, 2, true)}</td>
             <td class="py-2 px-2">${fmtNum(ratio, 2)}%</td>
@@ -2886,11 +3305,14 @@ window.__TRACKER_DATA__ = {};
       }).join('');
 
       drawPbocGoldChart();
+      if (!skipFetch && state.activeTab === 'macro' && resStocks.length) {
+        ensureStockQuotes(resStocks.map(s => s[0]), false);
+      }
     }
 
     function drawPbocGoldChart() {
       const canvas = $('canvas-pboc-gold');
-      if (!canvas || state.activeTab !== 'macro') return;
+      if (!canvas || canvas.closest('.hidden')) return;
       const pSer = (RAW.pboc_gold?.series || []).filter(x => x.oz_wan != null);
       if (!pSer.length) return;
       const { ctx, w, h } = setupCanvas(canvas);
@@ -2981,11 +3403,82 @@ window.__TRACKER_DATA__ = {};
       }
     }
 
+    function redrawVisibleCharts() {
+      drawOverviewChart();
+      drawPulseChart();
+      drawCostChart();
+      drawCashChart();
+      drawPbocGoldChart();
+      drawFuturesChart();
+    }
+
+    function closeZoomCard() {
+      if (!state.zoomedCardId) return;
+      const el = $(state.zoomedCardId);
+      if (el) el.classList.remove('panel-zoomed');
+      $('zoom-backdrop')?.classList.add('hidden');
+      document.querySelectorAll('.zoom-card-btn').forEach(b => { b.textContent = '⤢'; });
+      state.zoomedCardId = null;
+      requestAnimationFrame(redrawVisibleCharts);
+    }
+
+    function toggleZoomCard(cardId) {
+      if (!cardId) return;
+      if (state.zoomedCardId === cardId) {
+        closeZoomCard();
+        return;
+      }
+      if (state.zoomedCardId) closeZoomCard();
+      const el = $(cardId);
+      if (!el) return;
+      el.classList.add('panel-zoomed');
+      $('zoom-backdrop')?.classList.remove('hidden');
+      state.zoomedCardId = cardId;
+      document.querySelectorAll('.zoom-card-btn').forEach(b => {
+        b.textContent = b.dataset.zoomCard === cardId ? '✕' : '⤢';
+      });
+      requestAnimationFrame(redrawVisibleCharts);
+    }
+
     function syncUI() {
       renderHeaderAndStrip();
+      const isCockpit = state.activeTab === 'cockpit';
+      const shell = $('app-shell');
+      if (shell) {
+        shell.classList.toggle('max-w-[1600px]', isCockpit);
+        shell.classList.toggle('max-w-6xl', !isCockpit);
+      }
+      const stage = $('panels-stage');
+      if (stage) {
+        stage.classList.toggle('grid', isCockpit);
+        stage.classList.toggle('grid-cols-1', isCockpit);
+        stage.classList.toggle('xl:grid-cols-12', isCockpit);
+        stage.classList.toggle('gap-3.5', isCockpit);
+        stage.classList.toggle('items-start', isCockpit);
+      }
+
       ['overview', 'radar', 'broad', 'macro', 'sector_etf', 'stocks', 'futures', 'methodology'].forEach(t => {
-        $(`panel-${t}`)?.classList.toggle('hidden', state.activeTab !== t);
+        const show = isCockpit ? (t === 'overview' || t === 'radar') : (state.activeTab === t);
+        $(`panel-${t}`)?.classList.toggle('hidden', !show);
       });
+
+      const pRadar = $('panel-radar'), pOv = $('panel-overview');
+      if (pRadar) {
+        pRadar.classList.toggle('xl:col-span-7', isCockpit);
+        pRadar.classList.toggle('xl:order-1', isCockpit);
+      }
+      if (pOv) {
+        pOv.classList.toggle('xl:col-span-5', isCockpit);
+        pOv.classList.toggle('xl:order-2', isCockpit);
+      }
+      $('ov-kpi-grid')?.classList.toggle('lg:grid-cols-4', !isCockpit);
+      $('ov-jump-cards')?.classList.toggle('hidden', isCockpit);
+      const rScroll = $('radar-table-scroll');
+      if (rScroll) {
+        rScroll.classList.toggle('max-h-[430px]', isCockpit);
+        rScroll.classList.toggle('overflow-y-auto', isCockpit);
+      }
+
       document.querySelectorAll('.nav-tab').forEach(btn => {
         const act = btn.dataset.tab === state.activeTab;
         btn.classList.toggle('bg-[var(--foreground)]', act);
@@ -2993,7 +3486,8 @@ window.__TRACKER_DATA__ = {};
         btn.classList.toggle('text-[var(--muted-foreground)]', !act);
       });
 
-      if (state.activeTab === 'overview') renderOverviewTab();
+      if (isCockpit) { renderOverviewTab(); renderRadarTab(); }
+      else if (state.activeTab === 'overview') renderOverviewTab();
       else if (state.activeTab === 'radar') renderRadarTab();
       else if (state.activeTab === 'broad') renderBroadTab();
       else if (state.activeTab === 'macro') renderMacroTab();
@@ -3023,50 +3517,93 @@ window.__TRACKER_DATA__ = {};
       $('ov-idx-pills').innerHTML = RAW.idx_meta.map(m => `<button type="button" data-idxkey="${m.key}" class="ov-idx-pill">${m.label}</button>`).join('');
       $('cost-etf-pills').innerHTML = RAW.etf_meta.map(m => `<button type="button" data-costcode="${m.code}" class="cost-etf-pill">${m.label}</button>`).join('');
 
-      document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; syncUI(); }));
-      document.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.gotoTab; syncUI(); }));
+      document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => {
+        closeZoomCard();
+        state.activeTab = b.dataset.tab;
+        savePrefs();
+        syncUI();
+      }));
+      document.querySelectorAll('[data-goto-tab]').forEach(b => b.addEventListener('click', () => {
+        closeZoomCard();
+        state.activeTab = b.dataset.gotoTab;
+        savePrefs();
+        syncUI();
+      }));
+      document.querySelectorAll('.zoom-card-btn').forEach(b => b.addEventListener('click', () => toggleZoomCard(b.dataset.zoomCard)));
+      $('zoom-backdrop')?.addEventListener('click', closeZoomCard);
+
+      document.addEventListener('keydown', e => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (e.key === 'Escape' && state.zoomedCardId) { closeZoomCard(); return; }
+        if (e.key === '0' || e.key === 'c' || e.key === 'C') {
+          closeZoomCard(); state.activeTab = 'cockpit'; savePrefs(); syncUI(); return;
+        }
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 8 && TAB_ORDER[num]) {
+          closeZoomCard(); state.activeTab = TAB_ORDER[num]; savePrefs(); syncUI();
+        }
+      });
+
+      const syncHeaderPrefButtons = () => {
+        $('btn-color-mode').textContent = state.redUp ? '红涨绿跌' : '绿涨红跌';
+        $('poll-countdown').textContent = state.autoPoll ? `${state.countdown}s` : '已暂停';
+        const sb = $('btn-sentinel');
+        if (sb) {
+          sb.textContent = state.sentinelOn ? '🔔 哨兵: 盯盘中' : '哨兵提醒: 关';
+          sb.classList.toggle('border-[var(--warning)]', state.sentinelOn);
+          sb.classList.toggle('text-[var(--warning)]', state.sentinelOn);
+        }
+      };
+      syncHeaderPrefButtons();
 
       $('btn-sentinel')?.addEventListener('click', async () => {
         state.sentinelOn = !state.sentinelOn;
-        const b = $('btn-sentinel');
         if (state.sentinelOn) {
           playSentinelChime(false);
           if ('Notification' in window && Notification.permission === 'default') {
             try { await Notification.requestPermission(); } catch (_) {}
           }
-          b.textContent = '🔔 哨兵: 盯盘中';
-          b.classList.add('border-[var(--warning)]', 'text-[var(--warning)]');
           checkSentinelAlerts();
-        } else {
-          b.textContent = '哨兵提醒: 关';
-          b.classList.remove('border-[var(--warning)]', 'text-[var(--warning)]');
         }
+        syncHeaderPrefButtons();
+        savePrefs();
       });
       $('btn-close-toast')?.addEventListener('click', () => $('sentinel-toast')?.classList.add('hidden'));
 
       $('btn-color-mode').addEventListener('click', () => {
         state.redUp = !state.redUp;
-        $('btn-color-mode').textContent = state.redUp ? '红涨绿跌' : '绿涨红跌';
+        syncHeaderPrefButtons();
+        savePrefs();
         syncUI();
       });
-      $('btn-standalone-theme')?.addEventListener('click', () => { standaloneDark = !standaloneDark; injectStandaloneTokens(); syncUI(); });
+      $('btn-standalone-theme')?.addEventListener('click', () => { standaloneDark = !standaloneDark; injectStandaloneTokens(); savePrefs(); syncUI(); });
       $('btn-auto-poll').addEventListener('click', () => {
         state.autoPoll = !state.autoPoll;
-        $('poll-countdown').textContent = state.autoPoll ? `${state.countdown}s` : '已暂停';
+        syncHeaderPrefButtons();
+        savePrefs();
       });
       $('btn-refresh-now').addEventListener('click', async () => {
         const b = $('btn-refresh-now');
         b.textContent = '刷新中…';
-        await Promise.all([pollAllRealtimeQuotes(), pollIntraday1m()]);
+        await Promise.all([pollAllRealtimeQuotes(), pollIntraday1m(), pollEastmoneyDerivatives()]);
+        if (state.activeTab === 'stocks' && currentVisibleStockCodes.length) {
+          await ensureStockQuotes(currentVisibleStockCodes, true);
+        } else if (state.activeTab === 'macro') {
+          const resInds = new Set(['煤炭', '石油石化', '有色金属']);
+          const rCodes = (RAW.stocks_q3?.stocks || []).filter(s => resInds.has(s[2])).slice(0, 18).map(s => s[0]);
+          await ensureStockQuotes(rCodes, true);
+        }
         state.countdown = POLL_SEC;
         syncUI();
         b.textContent = '刷新盘口';
       });
-      $('btn-pnl-toggle').addEventListener('click', () => { state.pnlRealtime = !state.pnlRealtime; renderOverviewTab(); });
+      $('btn-pnl-toggle').addEventListener('click', () => { state.pnlRealtime = !state.pnlRealtime; savePrefs(); renderOverviewTab(); });
 
-      document.querySelectorAll('.ov-range-btn').forEach(b => b.addEventListener('click', () => { state.ovRange = b.dataset.range; state.ovHoverIdx = null; renderOverviewTab(); }));
-      $('ov-share-pills').addEventListener('click', e => { const b = e.target.closest('.ov-sh-pill'); if (b) { state.ovShareKey = b.dataset.shkey; renderOverviewTab(); } });
-      $('ov-idx-pills').addEventListener('click', e => { const b = e.target.closest('.ov-idx-pill'); if (b) { state.ovIdxKey = b.dataset.idxkey; renderOverviewTab(); } });
+      document.querySelectorAll('.ov-range-btn').forEach(b => b.addEventListener('click', () => { state.ovRange = b.dataset.range; state.ovHoverIdx = null; savePrefs(); renderOverviewTab(); }));
+      $('ov-share-pills').addEventListener('click', e => { const b = e.target.closest('.ov-sh-pill'); if (b) { state.ovShareKey = b.dataset.shkey; savePrefs(); renderOverviewTab(); } });
+      $('ov-idx-pills').addEventListener('click', e => { const b = e.target.closest('.ov-idx-pill'); if (b) { state.ovIdxKey = b.dataset.idxkey; savePrefs(); renderOverviewTab(); } });
 
       $('pulse-target-pills').addEventListener('click', async e => {
         const b = e.target.closest('.pulse-tgt-btn');
@@ -3089,7 +3626,7 @@ window.__TRACKER_DATA__ = {};
         renderRadarTab();
       });
 
-      document.querySelectorAll('.radar-scope-btn').forEach(b => b.addEventListener('click', () => { state.radarScope = b.dataset.rscope; renderRadarTab(); }));
+      document.querySelectorAll('.radar-scope-btn').forEach(b => b.addEventListener('click', () => { state.radarScope = b.dataset.rscope; savePrefs(); renderRadarTab(); }));
       $('radar-search').addEventListener('input', e => { state.radarQuery = e.target.value; renderRadarTab(); });
 
       $('cost-etf-pills').addEventListener('click', e => { const b = e.target.closest('.cost-etf-pill'); if (b) { state.costEtfCode = b.dataset.costcode; state.costHoverIdx = null; renderBroadTab(); } });
@@ -3135,7 +3672,7 @@ window.__TRACKER_DATA__ = {};
       });
 
       syncUI();
-      Promise.all([pollAllRealtimeQuotes(), pollIntraday1m()]).then(() => syncUI());
+      Promise.all([pollAllRealtimeQuotes(), pollIntraday1m(), pollEastmoneyDerivatives()]).then(() => syncUI());
 
       setInterval(async () => {
         if (!state.autoPoll || state.sandboxBlocked) return;
@@ -3144,8 +3681,18 @@ window.__TRACKER_DATA__ = {};
           state.countdown = POLL_SEC;
           state.pollTicks += 1;
           await pollAllRealtimeQuotes();
-          if (state.pollTicks % 2 === 0 || state.activeTab === 'radar') {
+          if (state.pollTicks % 2 === 0 || state.activeTab === 'radar' || state.activeTab === 'cockpit') {
             await pollIntraday1m();
+          }
+          if (state.pollTicks % 2 === 0 || state.activeTab === 'futures' || state.activeTab === 'cockpit' || state.activeTab === 'macro') {
+            await pollEastmoneyDerivatives();
+          }
+          if (state.activeTab === 'stocks' && currentVisibleStockCodes.length) {
+            await ensureStockQuotes(currentVisibleStockCodes, true);
+          } else if (state.activeTab === 'macro') {
+            const resInds = new Set(['煤炭', '石油石化', '有色金属']);
+            const rCodes = (RAW.stocks_q3?.stocks || []).filter(s => resInds.has(s[2])).slice(0, 18).map(s => s[0]);
+            await ensureStockQuotes(rCodes, true);
           }
           syncUI();
         }
@@ -3155,7 +3702,8 @@ window.__TRACKER_DATA__ = {};
       window.addEventListener('themechange', () => syncUI());
       if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => {
-          if (state.activeTab === 'overview') drawOverviewChart();
+          if (state.activeTab === 'cockpit') { drawOverviewChart(); drawPulseChart(); }
+          else if (state.activeTab === 'overview') drawOverviewChart();
           else if (state.activeTab === 'radar') drawPulseChart();
           else if (state.activeTab === 'broad') { drawCostChart(); drawCashChart(); }
           else if (state.activeTab === 'macro') drawPbocGoldChart();

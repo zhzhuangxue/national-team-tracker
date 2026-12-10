@@ -284,6 +284,11 @@ def fetch_etf_2026_flow(code: str) -> dict:
                 tot += ds * px.get(dt, p_last)
             return round(tot, 2)
 
+        flows_20d = [
+            round(((sh[idx][1] - sh[idx - 1][1]) / 1e8) * px.get(sh[idx][0], p_last), 2)
+            for idx in range(max(1, len(sh) - 20), len(sh))
+        ]
+
         return {
             "share_date": sh[-1][0],
             "cur_share_yi": round(s_last, 2),
@@ -291,6 +296,7 @@ def fetch_etf_2026_flow(code: str) -> dict:
             "flow_1d_yi": flow1,
             "flow_5d_yi": sum_flow(5),
             "flow_20d_yi": sum_flow(20),
+            "flows_20d": flows_20d,
             "ytd_chg_sh": round(s_last - (sh[0][1] / 1e8), 2),
         }
     except Exception:
@@ -312,6 +318,59 @@ def classify_holder_change(chg_str: str) -> tuple[str, float | None]:
         return "不变", 0.0
     except ValueError:
         return s, None
+
+
+def fetch_eastmoney_derivatives(futures_clean: dict) -> tuple[dict, dict | None]:
+    fut_quotes = {}
+    us10y_quote = None
+    contracts_map = futures_clean.get("latest", {}).get("contracts", {})
+    secids = []
+    for cs in contracts_map.values():
+        for c in cs:
+            if c and c[0]:
+                secids.append(f"220.{c[0]}")
+    secids.append("171.US10Y")
+    if not secids:
+        return fut_quotes, us10y_quote
+
+    try:
+        url = (
+            "https://push2.eastmoney.com/api/qt/ulist.np/get?"
+            f"fltt=2&secids={','.join(secids)}&fields=f2,f3,f4,f12,f14,f18"
+        )
+        res = _get_json(url, timeout=8)
+        diff = res.get("data", {}).get("diff") or []
+        items = diff.values() if isinstance(diff, dict) else diff
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            code = str(item.get("f12") or "").strip()
+            price = _safe_float(item.get("f2"))
+            if not code or price is None or price <= 0:
+                continue
+            prev_c = _safe_float(item.get("f18"))
+            chg_pct = _safe_float(item.get("f3"))
+            chg_pts = _safe_float(item.get("f4"))
+            if code == "US10Y":
+                us10y_quote = {
+                    "code": "US10Y",
+                    "name": "10Y美债收益率",
+                    "price": round(price, 3),
+                    "prev_close": round(prev_c, 3) if prev_c is not None else None,
+                    "chg_pct": round(chg_pct, 2) if chg_pct is not None else None,
+                    "chg_pts": round(chg_pts, 3) if chg_pts is not None else None,
+                }
+            else:
+                fut_quotes[code] = {
+                    "code": code,
+                    "price": round(price, 2),
+                    "prev_close": round(prev_c, 2) if prev_c is not None else None,
+                    "chg_pct": round(chg_pct, 2) if chg_pct is not None else None,
+                    "chg_pts": round(chg_pts, 2) if chg_pts is not None else None,
+                }
+    except Exception as exc:
+        print(f"[warn] Eastmoney derivatives snapshot failed: {exc}")
+    return fut_quotes, us10y_quote
 
 
 def build_all():
@@ -357,6 +416,7 @@ def build_all():
             "flow_1d_yi": fl.get("flow_1d_yi", 0.0),
             "flow_5d_yi": fl.get("flow_5d_yi", 0.0),
             "flow_20d_yi": fl.get("flow_20d_yi", 0.0),
+            "flows_20d": fl.get("flows_20d", []),
             "ytd_chg_sh": fl.get("ytd_chg_sh", 0.0),
             "nt_sh_yi": round((item.get("nt_amount", 0.0) or 0.0) / 1e8, 2),
             "nt_val_yi": round((item.get("nt_value", 0.0) or 0.0) / 1e8, 2),
@@ -384,22 +444,60 @@ def build_all():
     mm_dates = mm.get("dates", [])
     mm_series = mm.get("series", {})
     broad16 = []
+    broad16_last_date = ""
     for e in mm.get("etfs", []):
         c = e["code"]
         ser = mm_series.get(c, {})
-        sh_s = ser.get("shares", [])  # in 亿份 or raw? check scale
-        fl_s = ser.get("inflow", [])
-        px_s = ser.get("close", [])
+        raw_sh = ser.get("shares", [])
+        raw_px = ser.get("close", [])
+        raw_fl = ser.get("inflow", [])
+        if mm_dates and raw_sh:
+            for idx_d in range(min(len(mm_dates), len(raw_sh)) - 1, -1, -1):
+                if raw_sh[idx_d] is not None:
+                    if mm_dates[idx_d] > broad16_last_date:
+                        broad16_last_date = mm_dates[idx_d]
+                    break
+        sh_s = [v for v in raw_sh if v is not None]
+        fl_s = [v for v in raw_fl if v is not None]
+        px_s = [v for v in raw_px if v is not None]
+        fl_fallback = flow_map.get(c, {})
+        daily_flows = []
         if sh_s:
             scale = 1e8 if sh_s[-1] > 1e6 else 1.0
             cur_s = round(sh_s[-1] / scale, 2)
             d1_s = round((sh_s[-1] - sh_s[-2]) / scale, 2) if len(sh_s) >= 2 else 0.0
             p_last = round(px_s[-1], 3) if px_s else 0.0
-            f1 = round(fl_s[-1], 1) if fl_s else round(d1_s * p_last, 1)
-            f5 = round(sum(fl_s[-5:]), 1) if len(fl_s) >= 5 else 0.0
-            f20 = round(sum(fl_s[-20:]), 1) if len(fl_s) >= 20 else 0.0
+            if len(fl_s) >= 5:
+                daily_flows = [float(v) for v in fl_s]
+            else:
+                pts = []
+                last_valid_px = p_last
+                for k, sh_v in enumerate(raw_sh):
+                    if sh_v is None:
+                        continue
+                    px_v = raw_px[k] if k < len(raw_px) and raw_px[k] is not None else last_valid_px
+                    if px_v is not None and px_v > 0:
+                        last_valid_px = float(px_v)
+                    pts.append((float(sh_v), last_valid_px or 0.0))
+                for j in range(1, len(pts)):
+                    daily_flows.append(((pts[j][0] - pts[j - 1][0]) / scale) * pts[j][1])
+
+            if len(daily_flows) < 5 and fl_fallback.get("flows_20d"):
+                daily_flows = [float(v) for v in fl_fallback["flows_20d"]]
+                f1 = round(fl_fallback.get("flow_1d_yi", round(d1_s * p_last, 1)), 1)
+                f5 = round(fl_fallback.get("flow_5d_yi", sum(daily_flows[-5:])), 1)
+                f20 = round(fl_fallback.get("flow_20d_yi", sum(daily_flows[-20:])), 1)
+            else:
+                f1 = round(daily_flows[-1], 1) if daily_flows else round(d1_s * p_last, 1)
+                f5 = round(sum(daily_flows[-5:]), 1) if len(daily_flows) >= 5 else round(sum(daily_flows), 1)
+                f20 = round(sum(daily_flows[-20:]), 1) if daily_flows else 0.0
         else:
             cur_s = d1_s = p_last = f1 = f5 = f20 = 0.0
+            if fl_fallback.get("flows_20d"):
+                daily_flows = [float(v) for v in fl_fallback["flows_20d"]]
+                f1 = round(fl_fallback.get("flow_1d_yi", 0.0), 1)
+                f5 = round(fl_fallback.get("flow_5d_yi", 0.0), 1)
+                f20 = round(fl_fallback.get("flow_20d_yi", 0.0), 1)
         broad16.append({
             "code": c,
             "exch": e.get("exch", "sh").lower(),
@@ -411,6 +509,7 @@ def build_all():
             "flow_1d_yi": f1,
             "flow_5d_yi": f5,
             "flow_20d_yi": f20,
+            "flows_20d": [round(x, 1) for x in daily_flows[-20:]],
             "close": p_last,
         })
 
@@ -535,6 +634,21 @@ def build_all():
     for g in GLOBAL_MACRO_META:
         if g["sym"] in q_map:
             macro_rt[g["key"]] = q_map[g["sym"]]
+    fut_quotes_rt, us10y_rt = fetch_eastmoney_derivatives(futures_clean)
+    if not fut_quotes_rt or not us10y_rt:
+        prev_json = os.path.join(BASE_DIR, "data", "full_universe_data.json")
+        if os.path.exists(prev_json):
+            try:
+                with open(prev_json, "r", encoding="utf-8") as pf:
+                    prev_rt = json.load(pf).get("initial_realtime", {})
+                if not fut_quotes_rt and prev_rt.get("futures_quotes"):
+                    fut_quotes_rt = prev_rt["futures_quotes"]
+                if not us10y_rt and prev_rt.get("macro", {}).get("us10y"):
+                    us10y_rt = prev_rt["macro"]["us10y"]
+            except Exception:
+                pass
+    if us10y_rt:
+        macro_rt["us10y"] = us10y_rt
     idx_rt = {}
     for m in IDX_META:
         if m["symbol"] in q_map:
@@ -639,6 +753,7 @@ def build_all():
             "weights": weights_rt,
             "macro": macro_rt,
             "indices": idx_rt,
+            "futures_quotes": fut_quotes_rt,
         },
         "initial_intraday": {
             "slots": slots_238,
@@ -647,7 +762,7 @@ def build_all():
             "series": intra_series,
         },
         "broad16": {
-            "updated_date": mm_dates[-1] if mm_dates else core["dates"][-1],
+            "updated_date": broad16_last_date or (mm_dates[-1] if mm_dates else core["dates"][-1]),
             "etfs": broad16,
             "baseline": mm.get("baseline", {}),
         },
